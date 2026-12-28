@@ -6,14 +6,6 @@
   const lightbox = document.querySelector("dialog");
   const kit = window.KIT;
   const {types,kindType,escape,isVideo,local,visual,slug,sampleId,icon,media,binaryHouse,slotGuide,hero}=window.AutoHDRToolView;
-  const photos = kit.shoots || [];
-  const shootById = new Map(photos.map(s => [s.id,s]));
-  const sampleTools = kit.tools || [];
-  const catalogue = kit.detailCatalog || [];
-  const posts = kit.posts || [];
-  const assetById = new Map();
-  for (const t of sampleTools) for (const a of [t.creator,...(t.examples || [])]) if (a) assetById.set(a.id,a);
-  for (const s of photos) for (const a of s.assets || []) assetById.set(a.id,a);
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   let current, state, videoCleanup = () => {}, timer, routeKey;
   let operation = 0;
@@ -24,82 +16,8 @@
     const params = new URLSearchParams(query);
     return {type,id,view,variant:Number(params.get("variant") || 0), query};
   }
-  function normalizeExample(a, variant, sample) {
-    const input = (a.inputs || []).map(p => ({src:p.url,alt:p.label,kind:p.kind}));
-    const before = variant?.beforeImage || a.before;
-    if (a.kind !== "video" && a.kind !== "templates" && local(before))
-      input.splice(0,input.length,{src:before,alt:"Original photo"});
-    const movie = variant?.playSrc || a.video;
-    const output = movie ? {src:movie,poster:variant?.afterImage || a.poster,alt:a.title,kind:"video"} :
-      {src:variant?.afterImage || a.after || variant?.image || a.poster,alt:a.title};
-    if (a.cuts?.length) output.timeline = a.cuts.map(([startSeconds,inputIndex],i) => ({startSeconds,inputIndex,endSeconds:a.cuts[i+1]?.[0] ?? Number.MAX_SAFE_INTEGER}));
-    const fallback = {id:"catalog-"+a.id, inputs:input, output};
-    // Preserve a matched creator's original/result pair, never mix media from different shoots.
-    if (sample?.creator && (a.kind === "video" || !input.length || !visual(output))) return sample.creator;
-    if (!input.length && a.showcasePairs?.length) return a.showcasePairs[0];
-    return fallback;
-  }
-  function resolve(r) {
-    if (r.id?.startsWith("local-")) return window.AutoHDRCreator?.resolvePublished(kit,r) || null;
-    const qs = new URLSearchParams(location.search);
-    const catalog = catalogue.find(a => kindType[a.kind] === r.type && (a.id === r.id || slug(a.title) === r.id));
-    const exactSample = sampleTools.find(t => t.type === r.type && t.id === r.id);
-    const sample = exactSample || sampleTools.find(t => t.type === r.type && (t.id === sampleId(r.id || "") || (catalog && slug(t.name) === slug(catalog.title))));
-    // Exact sample ids from the feed are authoritative, especially for featured work.
-    const sampleRoute = Boolean(exactSample && (!catalog || qs.has("sample")));
-    if (!catalog && !sample) return null;
-    const variant = catalog?.variants?.[r.variant] || catalog?.variants?.[0];
-    const source = sampleRoute ? sample : catalog;
-    const name = sampleRoute ? sample.name : variant?.title || catalog.title;
-    let featured = sampleRoute ? sample.creator || sample.examples?.[0] : normalizeExample(catalog,variant,sample);
-    const requested = qs.get("example");
-    const selected = requested && assetById.get(requested);
-    if (selected && sample && selected.toolId === sample.id) featured = selected;
-    const inputs = featured?.inputs || [];
-    const collection = r.type === "video-templates";
-    const raw = r.type === "photo-models" && (catalog ? catalog.inputMode === "raw" : true);
-    const ports = sampleRoute ? sample.inputs : catalog.ports?.length ? catalog.ports : null;
-    const slots = (ports?.length ? ports : [{name:collection?"Listing photos":raw?"Property photos":"Photo", description:catalog?.requirements?.join(" ") || sample?.inputs?.[0]?.description || (collection?"Choose a mixture of clear interior and exterior views from one listing.":"Choose a clear property photo."), kind:"photo"}])
-      .map((p,i) => ({
-        name:p.name || p.label || "Input "+(i+1),
-        description:p.description || p.instruction || "Choose a matching input.",
-        kind:p.kind || (isVideo(inputs[i])?"video":"photo"),
-        multiple:collection || raw,
-        example:inputs[i] || null
-      }));
-    // The two window slots have the same creator description; make the distinction actionable.
-    if (slots.length===5 && r.id.includes("five-shot")) {
-      slots[1].guidance="Use the first wide window composition.";
-      slots[2].guidance="Choose a different angle of the same room, not the first photo again.";
-    }
-    const sampleIdValue = sample?.id;
-    const related = new Map();
-    if (sampleIdValue) {
-      for (const p of posts) {
-        const items = p.type === "shoot" ? shootById.get(p.shootId)?.assets || [] : [assetById.get(p.assetId)];
-        for (const a of items) if (a?.toolId === sampleIdValue && visual(a.output) && a.id !== featured?.id && !related.has(a.id))
-          related.set(a.id,{asset:a,author:p.author || shootById.get(a.shootId)?.author || "Demo creator"});
-      }
-    }
-    const catalogId = catalog?.id || catalogue.find(a=>kindType[a.kind]===r.type && sampleId(a.id)===sample?.id)?.id;
-    const seenOutputs = new Set([featured?.output?.src,...[...related.values()].map(x=>x.asset.output.src)].filter(Boolean).map(x=>x.replace(/^\.\//,"")));
-    for (const row of kit.detailFeedExamples || []) {
-      const output = row.asset?.output?.src;
-      if ((row.toolId===catalogId || row.toolId===sampleIdValue) && visual(row.asset.output) && !seenOutputs.has(output.replace(/^\.\//,""))) {
-        related.set("stock-"+row.asset.id,row);seenOutputs.add(output.replace(/^\.\//,""));
-      }
-    }
-    const curated = (catalog?.showcasePairs || []).filter(a=>a.id!==featured?.id).map(asset=>({asset,author:"Creator example"}));
-    if (sample) for (const a of [sample.creator,...(sample.examples || [])]) {
-      if (a && a.id !== featured?.id && !related.has(a.id) && !curated.some(x=>x.asset.id===a.id) && visual(a.output)) curated.push({asset:a,author:shootById.get(a.shootId)?.author || "Catalog example"});
-    }
-    // Catalog-only variant galleries often provide output-only images. Do not imply a before pair.
-    if (!sampleRoute && variant) for (const [i,ex] of (variant.examples || []).entries()) {
-      if (!visual({src:ex.image}) || ex.image === featured?.output?.src) continue;
-      curated.push({asset:{id:"variant-"+i,inputs:ex.rawImage?[{src:ex.rawImage,alt:"Original photo"}]:[],output:{src:ex.image,alt:name+" output"}},author:"Catalog example"});
-    }
-    return {r,name,baseName:catalog?.title || sample?.name || name,description:sampleRoute?sample.description:variant?.text || catalog.summary || sample?.description || (catalog.id==="preset-midnight-in-aspen"?"Re-edit an interior with large windows, mountain views and visible sky.":"Transform a photo using the supplied preset."),creator:catalog?.creator || (featured?.shootId && shootById.get(featured.shootId)?.author) || "AutoHDR",featured,slots,collection,raw,curated,related:[...related.values()],source,output:types[r.type].output,sampleId:sampleIdValue};
-  }
+  const resolveTool=window.AutoHDRToolModel.createResolver(kit);
+  function resolve(r){return resolveTool(r,location.search);}
   function href(view="") {
     const q=current.r.query?"?"+current.r.query:"";
     return "#/"+current.r.type+"/"+current.r.id+(view?"/"+view:"")+q;
@@ -171,7 +89,7 @@
     if (state.stage==="loading") {
       box.innerHTML='<div class="p1-state" role="status"><div class="p1-spinner"></div><h2>Generating demo result</h2><p>Preparing the supplied example. Your photos stay on this device.</p><button class="p1-secondary" data-action="cancel">Cancel</button></div>';
     } else if (state.stage==="result") {
-      box.innerHTML='<div class="p1-state p1-result"><div class="p1-section-heading"><h2 tabindex="-1" id="p1-result-title">Your demo result</h2><span class="p1-demo">Demo</span></div><p class="p1-muted">This is the matching supplied example, not an AI edit of your upload.</p><div class="p1-result-media">'+media(current.featured?.output,{zoom:true,eager:true})+'</div><a class="p1-primary" download href="'+escape(current.featured.output.src)+'">'+icon("download")+' Download example</a><div class="p1-result-actions"><button class="p1-secondary" data-action="publish">'+(state.published?"Publication saved locally":"Publish demo")+'</button><button class="p1-secondary" data-action="share">'+icon("share")+' Share tool</button></div><div id="p1-publish"></div><p role="status" class="p1-status">'+escape(state.message)+'</p><button class="p1-textlink" data-action="edit">Edit inputs</button></div>';
+      box.innerHTML='<div class="p1-state p1-result"><div class="p1-section-heading"><h2 tabindex="-1" id="p1-result-title">Your demo result</h2><span class="p1-demo">Demo</span></div><p class="p1-muted">This is the matching supplied example, not an AI edit of your upload.</p><div class="p1-result-media">'+media(current.featured?.output,{zoom:true,eager:true})+'</div><a class="p1-primary" download href="'+escape(current.featured.output.src)+'">'+icon("download")+' Download example</a><div class="p1-result-actions"><button class="p1-secondary" data-action="publish">'+(state.published?"Publication saved locally":"Publish demo")+'</button><button class="p1-secondary" data-action="share">'+icon("share")+' Share tool</button></div><div id="p1-publish"></div><p role="status" class="p1-status">'+escape(state.message)+'</p>'+(state.published?'<a class="p1-textlink" href="./index.html#/feed/shoot?local=1">View local feed '+icon("arrow")+'</a>':'')+'<button class="p1-textlink" data-action="edit">Edit inputs</button></div>';
     } else if (state.stage==="review") {
       box.innerHTML='<div class="p1-state"><h2 id="p1-review-title" tabindex="-1">Check your inputs</h2><p class="p1-muted">Confirm each image matches the creator’s guidance. This demo checks file types, not photo content.</p><div class="p1-review-list">'+current.slots.map((s,i)=>'<div><div class="p1-review-thumbnail">'+(state.files[i][0]?.src && !isVideo(state.files[i][0])?media(state.files[i][0]):'<span>'+icon("check")+'</span>')+'</div><div><strong>'+escape(s.name)+'</strong><p>'+escape(state.files[i].length>1?state.files[i].length+" files":fileName(state.files[i][0]))+'</p><small>'+escape(s.guidance || s.description)+'</small></div></div>').join("")+'</div><label class="p1-confirm"><input type="checkbox" id="p1-confirm"> My inputs match these requirements.</label><button class="p1-primary" data-action="generate" disabled>Generate demo '+icon("arrow")+'</button><button class="p1-textlink" data-action="edit">Change inputs</button><p class="p1-status" role="status">'+escape(state.message)+'</p></div>';
     } else {
@@ -298,7 +216,7 @@
   }
   function showPublish() {
     const region=document.getElementById("p1-publish");
-    if(state.published){region.innerHTML='<p class="p1-muted">Saved in this browser only. Nothing has been posted publicly.</p>';return;}
+    if(state.published){region.innerHTML='<p class="p1-muted">Saved in this browser only. <a href="./index.html#/feed/shoot?local=1">View local feed</a>. Nothing has been posted publicly.</p>';return;}
     region.innerHTML='<div class="p1-publish-box"><h3>Publish to demo feed</h3><p>Only the supplied example will be saved locally. Your uploaded files and location information are not shared.</p><label class="p1-confirm"><input id="p1-rights" type="checkbox"> I confirm I have the right to share this work.</label><button class="p1-primary" data-action="confirm-publish" disabled>Confirm demo publication</button><button class="p1-textlink" data-action="close-publish">Cancel</button></div>';
     document.getElementById("p1-rights").focus();
   }
@@ -308,9 +226,11 @@
     try{
       const key="autohdr-demo-publications-v1";
       const existing=JSON.parse(localStorage.getItem(key)||"[]");
-      const record={toolId:current.sampleId || current.r.id,type:current.r.type,exampleId:current.featured.id,createdAt:new Date().toISOString(),rightsConfirmed:true};
-      localStorage.setItem(key,JSON.stringify([...existing.filter(x=>x.toolId!==record.toolId || x.exampleId!==record.exampleId),record]));
-      state.published=true;state.message="Demo publication saved locally. Not visible in the live feed.";
+      const challenge=new URLSearchParams(location.search).get("challenge");
+      const challengeTypes={"natural-light":"photo-models","architecture-in-motion":"video-presets","creative-color":"photo-presets"};
+      const record={toolId:current.r.id,type:current.r.type,variant:current.r.variant||0,exampleId:current.featured.id,stockExample:current.featured.stockExample===true,createdAt:new Date().toISOString(),rightsConfirmed:true,...(challenge && challengeTypes[challenge]===current.r.type?{challengeId:challenge}:{})};
+      localStorage.setItem(key,JSON.stringify([...existing.filter(x=>x.toolId!==record.toolId || x.exampleId!==record.exampleId || (x.variant||0)!==record.variant),record]));
+      state.published=true;state.message="Demo publication saved. Visible only in your local feed.";
     }catch{state.message="Browser storage is unavailable. Nothing was published.";}
     renderSetup();
   }
