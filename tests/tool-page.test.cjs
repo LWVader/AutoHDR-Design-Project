@@ -29,12 +29,12 @@ function harness() {
     navigator:{},console
   });
   context.window.localStorage=context.localStorage;
-  for(const f of ["data.js","examples.js","tool-catalog.js","tool-page-view.js","creator-model.js","feed-fixtures.js","tool-page-model.js","feed-model.js"])vm.runInContext(read(f),context,{filename:f});
+  for(const f of ["data.js","examples.js","tool-catalog.js","tool-page-view.js","creator-model.js","feed-fixtures.js","tool-page-model.js","feed-model.js","growth-model.js"])vm.runInContext(read(f),context,{filename:f});
   // Evaluate the actual production implementation with a small DOM double.
   const instrumented=read("app.js").replace(/\n  render\(\);\n\}\)\(\);\s*$/,
-    '\n  globalThis.testAPI={route,resolve,render,review,samples,generate,validateFile,confirmPublish, get state(){return state}, get current(){return current}};\n})();');
+    '\n  globalThis.testAPI={route,resolve,render,review,samples,generate,validateFile,confirmPublish,share, get state(){return state}, get current(){return current}};\n})();');
   vm.runInContext(instrumented,context,{filename:"app.js"});
-  return {api:context.testAPI,kit:context.window.KIT,creator:context.window.AutoHDRCreator,feed:context.window.AutoHDRFeed,localStorage:context.localStorage,location,app,get,storage};
+  return {api:context.testAPI,kit:context.window.KIT,creator:context.window.AutoHDRCreator,feed:context.window.AutoHDRFeed,growth:context.window.AutoHDRGrowth,localStorage:context.localStorage,location,app,get,storage};
 }
 const types={models:"photo-models",photo:"photo-presets",video:"video-presets",templates:"video-templates"};
 test("all marketplace catalog routes and variants resolve with a labeled input and output",()=>{
@@ -152,4 +152,29 @@ test("feed Recreate to five-shot input review, result, local publication and cha
   assert.equal(local[0].media[0].output.src,post.media[0].output.src);
   assert.ok(!feed.vote(localStorage,local[0],local[0].media[0],5).ok);
   assert.deepEqual(feed.rankings(old.posts,"shoot","all","all",old.sampleClock),feed.rankings(now.posts,"shoot","all","all",now.sampleClock));
+});
+
+test("invite to Recreate to generated result to opt-in publish and exact share link",async()=>{
+  const {api,kit,feed,growth:G,localStorage,location,app,get}=harness(),{posts}=feed.build(kit,localStorage);
+  const p=posts.find(p=>p.id==="featured-five-shot"),subject=G.subjectFor(kit,posts,p,p.media[0]).subject;
+  const work=G.resolveWork(kit,posts,subject),code="ah-1234567890abcdef12345678";
+  assert.equal(G.capture(localStorage,code,work).status,"accepted");
+  const link=new URL(G.referralToolLink(location.href,work,code));
+  location.search=link.search;location.hash=link.hash;location.href=link.href;
+  api.render();assert.equal(G.summary(localStorage).counts.recreated,1);
+  api.samples();api.review();get("p1-confirm").checked=true;api.generate();
+  await new Promise(res=>setTimeout(res,300));
+  assert.equal(api.state.stage,"result");assert.equal(G.summary(localStorage).counts.generated,1);
+  assert.match(get("tool-upload").innerHTML,/Share result/);api.share();
+  assert.equal(location.href,link.href);assert.match(get("p1-publish").innerHTML,/right to share/);
+  api.confirmPublish();assert.equal(G.summary(localStorage).counts.published,0);
+  assert.equal(location.href,link.href);
+  get("p1-rights").checked=true;api.confirmPublish();
+  assert.equal(G.summary(localStorage).counts.published,1);
+  assert.equal(feed.build(kit,localStorage).posts.filter(p=>p.local).length,1);
+  const q=new URLSearchParams(new URL(location.href).hash.split("?")[1]);
+  assert.equal(q.get("compose"),"1");assert.equal(q.has("ref"),false);
+  const shared=G.resolveWork(kit,posts,G.parseSubject(q));
+  assert.equal(shared.item.output.src,work.item.output.src);assert.equal(shared.post.creator,"Guest demo creator");
+  assert.ok(G.join(localStorage,code).ok);assert.equal(G.summary(localStorage).counts.joined,1);
 });

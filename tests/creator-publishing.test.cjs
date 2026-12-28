@@ -103,7 +103,7 @@ test("static routes load the shared preview/model before the studio and tool; ma
   const studio=filesFor("#/create-tool?type=photo-presets");
   assert.ok(studio.includes("creator.css"));
   assert.deepEqual(studio.slice(-3),["tool-page-view.js","creator-model.js","creator.js"]);
-  assert.deepEqual(filesFor("#/photo-presets/local-test").slice(-5),["tool-page-view.js","creator-model.js","feed-fixtures.js","tool-page-model.js","app.js"]);
+  assert.deepEqual(filesFor("#/photo-presets/local-test").slice(-6),["tool-page-view.js","creator-model.js","feed-fixtures.js","tool-page-model.js","growth-model.js","app.js"]);
   assert.ok(filesFor("#/video-presets").includes("creator-entry.js"));
   assert.ok(filesFor("#/feed/shoot").includes("feed-page.js"));
   assert.ok(filesFor("#/feed/examples").includes("community.js"));
