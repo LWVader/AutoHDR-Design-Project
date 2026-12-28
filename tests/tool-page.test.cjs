@@ -29,12 +29,12 @@ function harness() {
     navigator:{},console
   });
   context.window.localStorage=context.localStorage;
-  for(const f of ["data.js","examples.js","tool-catalog.js","tool-page-view.js","creator-model.js"])vm.runInContext(read(f),context,{filename:f});
+  for(const f of ["data.js","examples.js","tool-catalog.js","tool-page-view.js","creator-model.js","feed-fixtures.js","tool-page-model.js","feed-model.js"])vm.runInContext(read(f),context,{filename:f});
   // Evaluate the actual production implementation with a small DOM double.
   const instrumented=read("app.js").replace(/\n  render\(\);\n\}\)\(\);\s*$/,
     '\n  globalThis.testAPI={route,resolve,render,review,samples,generate,validateFile,confirmPublish, get state(){return state}, get current(){return current}};\n})();');
   vm.runInContext(instrumented,context,{filename:"app.js"});
-  return {api:context.testAPI,kit:context.window.KIT,creator:context.window.AutoHDRCreator,localStorage:context.localStorage,location,app,get,storage};
+  return {api:context.testAPI,kit:context.window.KIT,creator:context.window.AutoHDRCreator,feed:context.window.AutoHDRFeed,localStorage:context.localStorage,location,app,get,storage};
 }
 const types={models:"photo-models",photo:"photo-presets",video:"video-presets",templates:"video-templates"};
 test("all marketplace catalog routes and variants resolve with a labeled input and output",()=>{
@@ -129,4 +129,27 @@ test("creator-published local route supports the existing upload/review/result f
   await new Promise(res=>setTimeout(res,300));
   assert.equal(api.state.stage,"result");
   assert.equal(api.current.featured.output.src,example.asset.output.src);
+});
+test("feed Recreate to five-shot input review, result, local publication and challenge entry",async()=>{
+  const {api,kit,feed,localStorage,location,app,get}=harness();
+  const old=feed.build(kit,localStorage),post=old.posts.find(p=>p.id==="featured-five-shot");
+  const url=new URL(post.media[0].href,"https://example.test/index.html");
+  url.searchParams.set("challenge","architecture-in-motion");
+  location.search=url.search;location.hash=url.hash;
+  api.render();
+  assert.match(app.innerHTML,/Five Shot Sunlit Architecture Montage/);
+  assert.equal(api.current.featured.id,"creator-five-shot-sunlit-architecture-montage");
+  assert.equal(api.current.slots.length,5);
+  api.samples();api.review();get("p1-confirm").checked=true;api.generate();
+  await new Promise(res=>setTimeout(res,300));
+  assert.equal(api.state.stage,"result");
+  api.confirmPublish();assert.equal(feed.build(kit,localStorage).posts.filter(p=>p.local).length,0);
+  get("p1-rights").checked=true;api.confirmPublish();
+  const now=feed.build(kit,localStorage);
+  const local=feed.filter(now.posts,"shoot",{},true);
+  assert.equal(local.length,1);
+  assert.equal(local[0].challengeId,"architecture-in-motion");
+  assert.equal(local[0].media[0].output.src,post.media[0].output.src);
+  assert.ok(!feed.vote(localStorage,local[0],local[0].media[0],5).ok);
+  assert.deepEqual(feed.rankings(old.posts,"shoot","all","all",old.sampleClock),feed.rankings(now.posts,"shoot","all","all",now.sampleClock));
 });
