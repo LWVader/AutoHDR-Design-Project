@@ -1,5 +1,6 @@
 const path = require("node:path");
 const esbuild = require("esbuild");
+require("./build-tool-catalog.cjs");
 
 // The generated browser bundle works from a static host or by opening index.html.
 esbuild.buildSync({

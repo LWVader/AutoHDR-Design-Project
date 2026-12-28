@@ -1,0 +1,115 @@
+// Dependency-free checks for the offline tool model and workflow.
+// These do not substitute for touch, layout, playback or assistive-technology testing.
+const {test} = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const path = require("node:path");
+const root = path.join(__dirname,"..");
+const read = name=>fs.readFileSync(path.join(root,name),"utf8");
+function harness() {
+  const nodes=new Map();
+  const createNode=()=>({
+    innerHTML:"", checked:false, style:{}, dataset:{},
+    addEventListener(){}, removeEventListener(){}, setAttribute(){}, focus(){}, scrollIntoView(){},
+    querySelector(){return null;},querySelectorAll(){return [];}
+  });
+  const get=id=>{if(!nodes.has(id))nodes.set(id,createNode());return nodes.get(id);};
+  const app=get("app");
+  app.querySelector=selector=>selector===".p1-showcase"?createNode():null;
+  const location={hash:"#/video-presets/clip-five-shot-sunlit-architecture-montage",search:"",href:"https://example.test/index.html"};
+  const storage=new Map();
+  const context=vm.createContext({
+    window:{KIT:{},addEventListener(){},scrollTo(){}},
+    document:{getElementById:get,querySelector:get,querySelectorAll:()=>[],addEventListener(){},body:{classList:{toggle(){}}},createElement(){
+      const el=createNode();Object.defineProperty(el,"src",{set(){setTimeout(()=>{el.onload?.();el.onloadedmetadata?.();},0);}});return el;
+    }},
+    location,URL,URLSearchParams, setTimeout,clearTimeout,requestAnimationFrame:fn=>fn(),
+    matchMedia:()=>({matches:true,addEventListener(){}}), localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},
+    navigator:{},console
+  });
+  for(const f of ["data.js","examples.js","tool-catalog.js"])vm.runInContext(read(f),context,{filename:f});
+  // Evaluate the actual production implementation with a small DOM double.
+  const instrumented=read("app.js").replace(/\n  render\(\);\n\}\)\(\);\s*$/,
+    '\n  globalThis.testAPI={route,resolve,render,review,samples,generate,validateFile,confirmPublish, get state(){return state}, get current(){return current}};\n})();');
+  vm.runInContext(instrumented,context,{filename:"app.js"});
+  return {api:context.testAPI,kit:context.window.KIT,location,app,get,storage};
+}
+const types={models:"photo-models",photo:"photo-presets",video:"video-presets",templates:"video-templates"};
+test("all marketplace catalog routes and variants resolve with a labeled input and output",()=>{
+  const {kit,api,location}=harness();
+  let variants=0;
+  for(const item of kit.detailCatalog){
+    for(let variant=0;variant<Math.max(1,item.variants.length);variant++){
+      location.hash="#/"+types[item.kind]+"/"+item.id+"?variant="+variant;
+      const result=api.resolve(api.route());
+      assert.ok(result,item.id);
+      assert.ok(result.name&&result.description&&result.output,item.id);
+      assert.ok(result.slots.length && result.slots.every(slot=>slot.name&&slot.description),item.id);
+      assert.ok(result.featured?.output?.src,item.id);
+      variants++;
+    }
+  }
+  assert.ok(variants>70);
+  console.log("Catalog variants checked:",variants);
+});
+test("sample/stock feed routes resolve to their matching tool; exact example is honored",()=>{
+  const {kit,api,location}=harness();
+  const samples=kit.tools.filter(t=>!t.comparison);
+  for(const tool of samples){
+    location.hash="#/"+tool.type+"/"+tool.id;
+    location.search="?sample=1";
+    const result=api.resolve(api.route());
+    assert.equal(result.sampleId,tool.id);
+    assert.ok(result.slots.length);
+    assert.ok(result.featured?.output?.src);
+  }
+  const stock=JSON.parse(read("src/feed/samples.json"));
+  for(const post of stock)for(const item of post.media){
+    const url=new URL(item.href,"https://example.test/index.html");
+    location.hash=url.hash;location.search=url.search;
+    const result=api.resolve(api.route());
+    assert.ok(result,item.href);
+  }
+  location.hash="#/video-presets/five-shot-sunlit-architecture-montage";
+  location.search="?sample=1&example=creator-five-shot-sunlit-architecture-montage";
+  const result=api.resolve(api.route());
+  assert.equal(result.featured.id,"creator-five-shot-sunlit-architecture-montage");
+  assert.equal(result.slots.length,5);
+  assert.match(result.slots[2].guidance,/different angle/);
+  assert.deepEqual(Array.from(result.featured.output.timeline,c=>c.inputIndex),[0,1,2,3,4]);
+  assert.ok(result.featured.inputs.every((input,i)=>result.slots[i].example.src===input.src));
+  console.log("Sample routes checked:",samples.length,"stock posts:",stock.length);
+});
+test("workflow blocks missing and wrong input, accepts matched samples and requires explicit rights",async()=>{
+  const {api,app,get,storage}=harness();
+  api.render();
+  assert.match(app.innerHTML,/Five Shot Sunlit Architecture Montage/);
+  assert.match(app.innerHTML,/Upload inputs/);
+  api.review();
+  assert.equal(api.state.stage,"upload");
+  assert.equal(api.state.errors.filter(Boolean).length,5);
+  await assert.rejects(api.validateFile({name:"wrong.txt",type:"text/plain",size:10},api.current.slots[0]),/Choose a JPEG/);
+  await assert.rejects(api.validateFile({name:"empty.jpg",type:"image/jpeg",size:0},api.current.slots[0]),/empty/);
+  api.samples();assert.equal(api.state.files.filter(x=>x.length).length,5);
+  api.review();assert.equal(api.state.stage,"review");
+  api.generate();assert.equal(api.state.stage,"review");
+  get("p1-confirm").checked=true;api.generate();assert.equal(api.state.stage,"loading");
+  await new Promise(res=>setTimeout(res,300));
+  assert.equal(api.state.stage,"result");
+  api.confirmPublish();assert.equal(storage.size,0);
+  get("p1-rights").checked=true;api.confirmPublish();
+  const saved=JSON.parse(storage.get("autohdr-demo-publications-v1"));
+  assert.equal(saved.length,1);assert.equal(saved[0].rightsConfirmed,true);
+  assert.ok(!("inputs" in saved[0])&&!JSON.stringify(saved).includes("location"));
+});
+test("community examples stay on the exact tool and include catalog-only stock samples",()=>{
+  const {api,location}=harness();
+  location.hash="#/photo-models/model-aura";
+  const result=api.resolve(api.route());
+  assert.ok(result.related.length>0);
+  assert.ok(result.related.every(row=>row.toolId==="model-aura"));
+  location.hash="#/video-presets/clip-five-shot-sunlit-architecture-montage";
+  const five=api.resolve(api.route());
+  assert.ok(five.related.every(row=>row.asset.toolId==="five-shot-sunlit-architecture-montage"));
+});

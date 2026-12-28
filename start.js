@@ -5,8 +5,7 @@
   function view() {
     const hash = location.hash.split("?")[0];
     if (/^#\/feed(?:\/|$)/.test(hash) || /^#\/(photo|video)-presets\/example-/.test(hash)) return "community";
-    if (/^#\/video-templates\/vice-city(?:\/|$)/.test(hash) ||
-        (new URLSearchParams(location.search).has("sample") && hash.split("/").length >= 3)) return "sample";
+    if (/^#\/(photo-models|photo-presets|video-presets|video-templates)\/[^/]+/.test(hash)) return "sample";
     return "editor";
   }
   const current = view();
@@ -27,7 +26,7 @@
   }
   template.remove();
   window.KIT = {};
-  const styles = current === "sample" ? ["styles.css"] : ["editor-base.css", current + ".css"];
+  const styles = current === "sample" ? ["styles.css", "tool-page.css"] : ["editor-base.css", current + ".css"];
   for (const file of styles) {
     const link = document.createElement("link");
     link.rel = "stylesheet";
@@ -35,7 +34,7 @@
     document.head.append(link);
   }
   const scripts = current === "editor" ? ["editor.js"] :
-    ["data.js", "examples.js", current === "sample" ? "app.js" : "community.js"];
+    current === "sample" ? ["data.js", "examples.js", "tool-catalog.js", "app.js"] : ["data.js", "examples.js", "community.js"];
   for (const file of scripts) {
     const script = document.createElement("script");
     script.async = false;
