@@ -1,7 +1,7 @@
 // The feed uses the existing static kit and the same trusted tool resolver as Phase 1.
 (() => {
   "use strict";
-  const app=document.getElementById("app"), kit=window.KIT,M=window.AutoHDRFeed,V=window.AutoHDRToolView;
+  const app=document.getElementById("app"), kit=window.KIT,M=window.AutoHDRFeed,V=window.AutoHDRToolView,G=window.AutoHDRGrowth,S=window.AutoHDRShareCard;
   const e=V.escape, storage=(()=>{try{return window.localStorage;}catch{return null;}})();
   const motion=matchMedia("(prefers-reduced-motion: reduce)");
   const data=M.build(kit,storage);
@@ -17,6 +17,7 @@
     arrow:"m9 18 6-6-6-6",back:"m15 18-6-6 6-6",
     trophy:"M7 3h10v5c0 4-2 6-5 6S7 12 7 8V3ZM7 5H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4m-5 3v5m-5 2h10",
     grid:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+    invite:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m7-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8m10-3v8m-4-4h8",
     spark:"M12 2 14.5 9.5 22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2z",
     check:"m5 12 4 4 10-10",close:"m6 6 12 12M18 6 6 18"
   };
@@ -32,13 +33,13 @@
     const section=parts[2]||"shoot";
     const category=Object.hasOwn(M.CATEGORIES,section)?section:Object.hasOwn(M.CATEGORIES,p.get("category"))?p.get("category"):"shoot";
     let creator="";try{creator=decodeURIComponent(parts[3]||"");}catch{}
-    return {section,category,creator,range:Object.hasOwn(M.RANGES,p.get("range"))?p.get("range"):"week",division:Object.hasOwn(M.DIVISIONS,p.get("division"))?p.get("division"):"all",post:p.get("post"),media:p.get("media"),local:p.get("local")==="1",challenge:M.CHALLENGES.find(c=>c.id===p.get("challenge"))?.id};
+    return {section,category,creator,params:p,range:Object.hasOwn(M.RANGES,p.get("range"))?p.get("range"):"week",division:Object.hasOwn(M.DIVISIONS,p.get("division"))?p.get("division"):"all",post:p.get("post"),media:p.get("media"),local:p.get("local")==="1",challenge:M.CHALLENGES.find(c=>c.id===p.get("challenge"))?.id};
   }
   function navigate(path,params){location.hash=href(path,params);}
   function navLink(section,label,ico,active){return '<a href="'+href(section)+'" '+(active?'aria-current="page"':'')+'>'+icon(ico)+'<span>'+label+'</span></a>';}
   function header(){
-    const isFeed=Object.hasOwn(M.CATEGORIES,route.section),active=route.section;
-    return '<header class="p3-header"><div class="p3-header-inner"><a class="p3-brand" href="./index.html#/video-presets"><img src="brand/autohdr.svg" width="32" height="32" alt="">AutoHDR</a><nav class="p3-mainnav" aria-label="Main"><a href="./index.html#/video-presets">Models</a><a href="./index.html#/create-tool?type=video-presets">Create tool</a><button type="button" class="p3-info" data-action="info" aria-label="About this demo">Demo</button></nav></div><nav class="p3-tabs" aria-label="Community">'+navLink("shoot","Feed","grid",isFeed)+navLink("rankings","Rankings","trophy",active==="rankings")+navLink("challenges","Challenges","spark",active==="challenges")+'</nav></header>';
+    const isFeed=Object.hasOwn(M.CATEGORIES,route.section)||route.section==="work",active=route.section;
+    return '<header class="p3-header"><div class="p3-header-inner"><a class="p3-brand" href="./index.html#/video-presets"><img src="brand/autohdr.svg" width="32" height="32" alt="">AutoHDR</a><nav class="p3-mainnav" aria-label="Main"><a href="./index.html#/video-presets">Models</a><a href="./index.html#/create-tool?type=video-presets">Create tool</a><button type="button" class="p3-info" data-action="info" aria-label="About this demo">Demo</button></nav></div><nav class="p3-tabs" aria-label="Community">'+navLink("shoot","Feed","grid",isFeed)+navLink("rankings","Rankings","trophy",active==="rankings")+navLink("challenges","Challenges","spark",active==="challenges")+navLink("invite","Invite","invite",active==="invite")+'</nav></header>';
   }
   function filterBar(){
     return '<div class="p3-filter"><label class="p3-select-label"><span>Category</span><select id="p3-category" aria-label="Feed category">'+opts(M.CATEGORIES,route.category)+'</select></label><a class="p3-filter-link'+(route.local?' is-selected':'')+'" href="'+href("shoot",route.local?{}:{local:"1"})+'">'+(route.local?"All work":"My work")+'</a><a class="p3-filter-link p3-comparisons" href="'+href("examples")+'">Input comparisons '+icon("arrow")+'</a></div>';
@@ -60,10 +61,10 @@
   function card(p,i,compact=false){
     const m=currentItem(p),idx=p.media.indexOf(m);
     return '<article class="p3-card'+(compact?' p3-compact':'')+'" data-post="'+e(p.id)+'" data-work="'+e(m.workKey)+'" tabindex="-1"><div class="p3-card-media">'+mediaMarkup(m,i)+(m.output.kind==="photo"?'<button data-action="zoom" type="button" class="p3-zoom" aria-label="Enlarge work">'+icon("zoom")+'</button>':'')+
-      '<span class="p3-media-tag">'+(p.local?(p.challengeId?"Local challenge entry":"Local publication"):p.curated?"Creator example":e(V.types[m.type]?.label||"Photo"))+'</span>'+
+      '<span class="p3-media-tag">'+(p.snapshot?"Shared demo example":p.local?(p.challengeId?"Local challenge entry":"Local publication"):p.curated?"Creator example":e(V.types[m.type]?.label||"Photo"))+'</span>'+
       (p.media.length>1?'<div class="p3-media-nav" aria-label="Photoshoot media"><button data-action="previous" type="button" aria-label="Previous work" '+(idx===0?"disabled":"")+'>'+icon("back")+'</button><span>'+ (idx+1)+' / '+p.media.length+'</span><button data-action="next" type="button" aria-label="Next work" '+(idx===p.media.length-1?"disabled":"")+'>'+icon("arrow")+'</button></div>':'')+'</div>'+
-      '<div class="p3-card-info"><div class="p3-card-title"><a class="p3-creator" href="'+profileHref(p.creatorId)+'">'+avatar(p)+'<span><strong>'+e(p.creator)+'</strong><small>'+e(m.name)+'</small></span></a><a class="p3-recreate" href="'+e(m.href)+'">Recreate '+icon("arrow")+'</a></div>'+
-      '<div class="p3-interactions"><div class="p3-rating">'+ratingMarkup(p,m)+'</div><div class="p3-actions">'+(p.local?'<button type="button" data-action="share" aria-label="Local publication sharing information" title="Local only" class="p3-icon">'+icon("share")+'</button>':'<button type="button" data-action="share" aria-label="Share work" class="p3-icon">'+icon("share")+'</button>')+'<button type="button" data-action="report" aria-label="Report or hide work" class="p3-icon">'+icon("flag")+'</button></div></div></div></article>';
+      '<div class="p3-card-info"><div class="p3-card-title">'+(p.snapshot?'<div class="p3-creator">':'<a class="p3-creator" href="'+profileHref(p.creatorId)+'">')+avatar(p)+'<span><strong>'+e(p.creator)+'</strong><small>'+e(m.name)+'</small></span>'+(p.snapshot?'</div>':'</a>')+'<a class="p3-recreate" href="'+e(m.href)+'">Recreate '+icon("arrow")+'</a></div>'+
+      '<div class="p3-interactions"><div class="p3-rating">'+ratingMarkup(p,m)+'</div><div class="p3-actions">'+(p.local?'<button type="button" data-action="share" aria-label="Share supplied demo example" class="p3-icon">'+icon("share")+'</button>':'<button type="button" data-action="share" aria-label="Share work" class="p3-icon">'+icon("share")+'</button>')+'<button type="button" data-action="report" aria-label="Report or hide work" class="p3-icon">'+icon("flag")+'</button></div></div></div></article>';
   }
   function noResults(title,message,link=href("shoot"),label="Browse feed"){return '<section class="p3-empty"><h2>'+e(title)+'</h2><p>'+e(message)+'</p><a class="p3-recreate" href="'+e(link)+'">'+e(label)+icon("arrow")+'</a></section>';}
   function append(){
@@ -117,7 +118,7 @@
     const best=p.best.length?p.best.slice(0,12).map(x=>({...x.post,media:[x.item]})):p.posts.slice(0,12);
     visible=best;
     document.querySelector(".p3-view").innerHTML='<section class="p3-content"><a class="p3-back" href="'+href("shoot")+'">'+icon("back")+' Feed</a><section class="p3-profile"><div class="p3-profile-top">'+avatar(p)+'<div><h1>'+e(p.name)+'</h1><p>'+ (p.id==="local-you"?"Local demo profile":"Sample creator")+' · '+p.posts.length+' posts</p></div></div>'+
-      (p.ranks.length?'<div class="p3-profile-ranks">'+p.ranks.map(x=>'<a href="'+href("rankings",{category:x.category,range:"all"})+'"><strong>#'+x.row.rank+'</strong><span>'+e(V.types[x.category].label)+'</span></a>').join("")+'</div>':'<p class="p3-muted">Not ranked yet.</p>')+(p.badges.length?'<div class="p3-badges">'+p.badges.map(b=>'<span>'+icon("trophy")+e(b)+'</span>').join("")+'</div>':'')+'</section><h2 class="p3-section-title">Best work</h2><div class="p3-grid p3-profile-grid">'+best.map((p,i)=>card(p,i,true)).join("")+'</div></section>';
+      (p.ranks.length?'<div class="p3-profile-ranks">'+p.ranks.map(x=>'<a href="'+href("rankings",{category:x.category,range:"all"})+'"><strong>#'+x.row.rank+'</strong><span>'+e(V.types[x.category].label)+'</span></a>').join("")+'</div>':'<p class="p3-muted">Not ranked yet.</p>')+((p.badges.length||p.id==="local-you")?'<div class="p3-badges">'+(p.id==="local-you"?["Published demo work",...p.badges]:p.badges).map(b=>'<span>'+icon("trophy")+e(b)+'</span>').join("")+'</div>':'')+'</section><h2 class="p3-section-title">Best work</h2><div class="p3-grid p3-profile-grid">'+best.map((p,i)=>card(p,i,true)).join("")+'</div></section>';
   }
   function hidden(){
     const rows=Object.entries(M.reports(storage));
@@ -130,27 +131,98 @@
   function render(){
     observer?.disconnect();mediaObserver?.disconnect();
     if(dialog?.open)dialog.close();
-    route=readRoute();selected=new Map();visible=[];
+    closeComposer();route=readRoute();selected=new Map();visible=[];
     document.title="Community | AutoHDR";
     const immersive=Object.hasOwn(M.CATEGORIES,route.section);
     document.body.className="p3-body"+(immersive?" p3-immersive":"");
     app.innerHTML='<div class="p3-shell">'+header()+'<div class="p3-view"></div><div id="p3-status" role="status" aria-live="polite"></div><dialog id="p3-dialog" aria-labelledby="p3-dialog-title"><div id="p3-dialog-inner"></div></dialog></div>';
     dialog=document.getElementById("p3-dialog");
-    dialog.addEventListener("close",()=>returnFocus?.isConnected&&returnFocus.focus({preventScroll:true}));
-    if(immersive)feed();else if(route.section==="rankings")rank();else if(route.section==="challenges")challenges();else if(route.section==="creator")profile();else if(route.section==="hidden")hidden();else if(route.section==="empty")document.querySelector(".p3-view").innerHTML='<section class="p3-content">'+noResults("Live feed","Explore the supplied example collection.",href("shoot"),"Populate demo feed")+'</section>';else document.querySelector(".p3-view").innerHTML='<section class="p3-content">'+noResults("Page not found","Return to the community.")+'</section>';
+    const closingDialog=dialog;
+    dialog.addEventListener("close",()=>{if(dialog!==closingDialog)return;closeComposer();dialog.classList.remove("p4-share-dialog");if(route.section==="invite")invitePage();if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});else if(route.section==="invite")document.getElementById("p4-invite-work")?.focus();});
+    if(immersive)feed();else if(route.section==="work")workPage();else if(route.section==="invite")invitePage();else if(route.section==="rankings")rank();else if(route.section==="challenges")challenges();else if(route.section==="creator")profile();else if(route.section==="hidden")hidden();else if(route.section==="empty")document.querySelector(".p3-view").innerHTML='<section class="p3-content">'+noResults("Live feed","Explore the supplied example collection.",href("shoot"),"Populate demo feed")+'</section>';else document.querySelector(".p3-view").innerHTML='<section class="p3-content">'+noResults("Page not found","Return to the community.")+'</section>';
     window.scrollTo(0,0);
   }
   function notify(text){const n=document.getElementById("p3-status");if(!n)return;clearTimeout(statusTimer);n.textContent=text;n.classList.add("is-visible");statusTimer=setTimeout(()=>n.classList.remove("is-visible"),5000);}
   function modal(title,content,trigger){
+    dialog.classList.remove("p4-share-dialog");
     returnFocus=trigger||document.activeElement;
     document.getElementById("p3-dialog-inner").innerHTML='<div class="p3-dialog-top"><h2 id="p3-dialog-title">'+e(title)+'</h2><button type="button" class="p3-icon" data-action="close" aria-label="Close">'+icon("close")+'</button></div>'+content;
     dialog.showModal();
   }
   function info(trigger){modal("About the demo",'<p>Browse supplied creative work without signing in. Ratings, publications and reports stay in this browser. No accounts or real moderation service are connected.</p><div class="p3-dialog-actions"><a class="p3-filter-link" href="'+href("hidden")+'">Hidden work</a><a class="p3-filter-link" href="'+href("examples")+'">Input comparisons</a></div>',trigger);}
-  function share(p,m,trigger){
-    if(p.local){modal("Local publication",'<p>This work exists only in your browser and cannot be accessed by someone else.</p>',trigger);return;}
-    const url=new URL(location.href);url.search="";url.hash=postHref(p,m).slice(1);
-    modal("Share this work",'<p>'+e(m.name)+' · '+e(p.creator)+'</p><label for="p3-share-url">Work link</label><input id="p3-share-url" readonly value="'+e(url.href)+'"><div class="p3-dialog-actions"><button data-action="copy" type="button" class="p3-recreate">Copy link</button>'+(navigator.share?'<button data-action="native-share" type="button" class="p3-filter-link">Share</button>':'')+'</div><p id="p3-dialog-status" role="status"></p>',trigger);
+  let shareSession=null,shareRun=0,inviteChoices=[];
+  function closeComposer(){shareRun++;shareSession=null;}
+  function updateShareLink(){
+    const s=shareSession;if(!s)return;
+    const link=G.workLink(location.href,s.work.subject,s.code||"");
+    document.getElementById("p3-share-url").value=link;
+    document.getElementById("p4-caption").value=s.work.item.name+" · "+s.work.post.creator+"\nRecreate this supplied AutoHDR example: "+link;
+    document.getElementById("p4-link-note").textContent=G.isLocalLink(link)?"Local preview link: another device needs the same kit hosted at a reachable address.":"Share the link with the card. Add it to the Story link sticker or your Reel caption.";
+  }
+  async function previewShare(){
+    const s=shareSession;if(!s)return;
+    const run=++shareRun,canvas=document.getElementById("p4-share-canvas"),status=document.getElementById("p4-preview-status"),download=document.getElementById("p4-download");
+    s.blob=null;download.disabled=true;canvas.hidden=true;status.textContent="Preparing card…";
+    app.querySelectorAll("[data-action='share-mode']").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===s.mode)));
+    let loaded;
+    try{
+      loaded=await S.load(s.work);
+      if(document.fonts?.load)await Promise.race([document.fonts.load("bold 50px Geist").catch(()=>{}),new Promise(r=>setTimeout(r,600))]);
+      if(run!==shareRun||shareSession!==s||!canvas.isConnected)return;
+      S.draw(canvas,loaded.source,s.work,s.mode);canvas.hidden=false;
+      const blob=await S.png(canvas);
+      if(run!==shareRun||shareSession!==s)return;
+      s.blob=blob;download.disabled=false;status.textContent="1080 × 1920 PNG";
+    }catch(error){
+      if(run!==shareRun||shareSession!==s)return;
+      status.textContent=error.message||"Card preview unavailable. You can still copy the work link.";
+    }finally{loaded?.dispose();}
+  }
+  function share(p,m,trigger,options={}){
+    const choice=G.subjectFor(kit,posts,p,m),work=choice&&G.resolveWork(kit,posts,choice.subject);
+    if(work&&Object.hasOwn(M.reports(storage),work.item.workKey)){modal("Work hidden",'<p>Restore the example in Hidden work before sharing it.</p>',trigger);return;}
+    if(!work){modal("Work cannot be shared",'<p>Only a supplied, matched example can be shared. Your files and local tool stay on your device.</p>',trigger);return;}
+    openComposer(work,trigger,{invite:!!options.invite,sourceOnly:!!choice.sourceOnly||!!options.sourceOnly});
+  }
+  function openComposer(work,trigger,{invite=false,sourceOnly=false}={}){
+    closeComposer();
+    shareSession={work,mode:"story",code:invite?G.prepare(storage,work.subject)||"":"",blob:null};
+    const context=work.post.snapshot?"This card/link uses the supplied result and a Guest demo creator label; it does not contain your upload or a verified identity.":"The exact supplied result and sample creator are linked.";
+    modal(invite?"Invite a friend":"Share work",'<div class="p4-share-layout"><div class="p4-preview"><div class="p4-preview-frame"><canvas id="p4-share-canvas" width="1080" height="1920" hidden role="img" aria-label="Vertical share card for '+e(work.item.name)+'"></canvas><p id="p4-preview-status" role="status">Preparing card…</p></div><div class="p4-modes" role="group" aria-label="Share card format"><button type="button" data-action="share-mode" data-mode="story" aria-pressed="true">Story</button><button type="button" data-action="share-mode" data-mode="reel" aria-pressed="false">Reels cover</button></div><button type="button" class="p3-recreate p4-download" id="p4-download" data-action="download-card" disabled>Download PNG</button></div><div class="p4-share-controls"><p class="p3-muted">'+e(context)+'</p>'+(sourceOnly?'<p class="p4-notice">Your custom tool stays private. The link opens the original tool used for the supplied example.</p>':'')+'<label class="p4-invite-check"><input type="checkbox" id="p4-include-ref" '+(shareSession.code?"checked":"")+'> Include my anonymous invite code</label><p class="p3-muted">Invite activity is recorded only in the browser where it happens.</p><label for="p3-share-url">Work link</label><input id="p3-share-url" readonly><p class="p4-notice" id="p4-link-note"></p><div class="p3-dialog-actions"><button data-action="copy" type="button" class="p3-recreate">Copy link</button>'+(navigator.share?'<button data-action="native-share" type="button" class="p3-filter-link">Share link</button>':'')+'</div><label for="p4-caption">Caption with Recreate link</label><textarea id="p4-caption" readonly rows="3"></textarea><button data-action="copy-caption" type="button" class="p3-filter-link">Copy caption</button><p id="p3-dialog-status" role="status"></p></div></div>',trigger);
+    dialog.classList.add("p4-share-dialog");updateShareLink();previewShare();
+    if(invite&&!shareSession.code)document.getElementById("p3-dialog-status").textContent="Invite storage is unavailable. A regular work link is ready.";
+  }
+  function workPage(){
+    const query=route.params,s=G.parseSubject(query),work=G.resolveWork(kit,posts,s),root=document.querySelector(".p3-view");
+    if(!work){root.innerHTML='<section class="p3-content">'+noResults("Work not found","The link may be incomplete or refer to an example that is not in this kit.")+'</section>';return;}
+    if(Object.hasOwn(M.reports(storage),work.item.workKey)){
+      root.innerHTML='<section class="p3-content">'+noResults("Work hidden","You hid this example in your browser.",href("hidden"),"Manage hidden work")+'</section>';return;
+    }
+    const code=query.get("ref"),ref=G.capture(storage,code,work),accepted=ref.status==="accepted";
+    const p={...work.post,media:[{...work.item,href:accepted?G.referralToolLink(location.href,work,code):work.item.href}]};
+    if(p.snapshot){p.shareSubject=work.subject;p.local=posts.some(x=>x.local&&x.media.some(m=>m.workKey===work.item.workKey));}
+    visible=[p];if(p.snapshot)postMap.set(p.id,p);
+    const state=G.summary(storage),joinNotice=accepted?'<section class="p4-invite-banner"><div><strong>'+(ref.row.join?"Joined locally":"You received an invite")+'</strong><p>Browse and recreate without signing in. Join the demo only if you want to.</p></div>'+(!state.joined?'<button class="p3-filter-link" type="button" data-action="join-demo" data-code="'+e(code)+'">Join demo</button>':'<a class="p3-filter-link" href="'+href("invite")+'">Invite activity</a>')+'</section>':ref.status==="self"?'<p class="p4-notice">This is your own invite link; self-referrals are not counted.</p>':ref.status==="first-touch"?'<p class="p4-notice">This browser already recorded a different work from this invite code. First-touch attribution is unchanged.</p>':ref.status==="unavailable"?'<p class="p4-notice">Invite tracking is unavailable in this browser. You can still recreate.</p>':"";
+    document.title=work.item.name+" | AutoHDR";
+    root.innerHTML='<section class="p3-content p4-work"><a class="p3-back" href="'+href("shoot")+'">'+icon("back")+' Feed</a><h1>'+e(work.item.name)+'</h1><div class="p4-work-card">'+card(p,0,true)+'</div>'+joinNotice+(p.snapshot?'<p class="p3-method">Shared supplied example · Guest demo creator is not an authenticated account. No uploaded photo or private definition was shared.</p>':'')+'<a class="p3-filter-link" href="'+href("shoot")+'">Explore more work '+icon("arrow")+'</a></section>';
+    if(query.get("compose")==="1"){
+      const suppress=query.get("source")==="1";
+      try{history.replaceState(history.state,"",G.workLink(location.href,work.subject,accepted?code:""));}catch{}
+      openComposer(work,root.querySelector(".p3-card [data-action='share']"),{sourceOnly:suppress});
+    }
+  }
+  function invitePage(){
+    const s=G.summary(storage),c=s.counts;
+    const reports=M.reports(storage),eligible=({p,m})=>!Object.hasOwn(reports,m.workKey)&&G.subjectFor(kit,posts,p,m);
+    const local=M.newest(posts.filter(p=>p.local)).flatMap(p=>p.media.map(m=>({p,m}))).filter(eligible);
+    const featured=posts.find(p=>p.id==="featured-five-shot"&&eligible({p,m:p.media[0]}));
+    inviteChoices=[...local,...(featured?[{p:featured,m:featured.media[0]}]:[])];
+    const rows=s.incoming.map(row=>{
+      const work=G.resolveWork(kit,posts,G.parseSubject(row.work));if(!work||Object.hasOwn(M.reports(storage),work.item.workKey))return "";
+      return '<article class="p4-receipt"><div><strong>'+e(work.item.name)+'</strong><p class="p3-muted">'+(row.publish?"Published locally":row.generate?"Generated demo":row.recreate?"Recreated":"Opened")+(row.join?" · Joined locally":"")+'</p></div><a class="p3-filter-link" href="'+e(G.workLink(location.href,work.subject,row.code))+'">Open work</a>'+(!s.joined?'<button class="p3-filter-link" type="button" data-action="join-demo" data-code="'+e(row.code)+'">Join demo</button>':'')+'</article>';
+    }).join("");
+    const metrics=(items)=>'<div class="p4-metrics">'+items.map(([label,value])=>'<div><strong>'+value+'</strong><span>'+e(label)+'</span></div>').join("")+'</div>';
+    document.querySelector(".p3-view").innerHTML='<section class="p3-content p4-invite"><div class="p3-heading"><div><h1>Invite a friend</h1><p>Share the work that inspires you. Let someone recreate it.</p></div>'+V.binaryHouse()+'</div><section class="p4-invite-hero"><div><h2>Share a creative example</h2><p>Choose an available local result or the supplied five-shot example. Only supplied media is shareable.</p><label for="p4-invite-work">Work to share</label><select id="p4-invite-work">'+inviteChoices.map(({p,m},i)=>'<option value="'+i+'">'+e(m.name+(p.local?" · Your demo work":" · Creator example"))+'</option>').join("")+'</select><button class="p3-recreate" type="button" data-action="prepare-invite" '+(!inviteChoices.length?"disabled":"")+'>Prepare invite '+icon("share")+'</button></div>'+(featured?'<div class="p4-invite-image">'+mediaMarkup(featured.media[0],0,true)+'</div>':'')+'</section><section class="p4-panel"><h2>Invites prepared here</h2><p class="p3-muted">Distinct work links prepared and copied in this browser, not recipients or conversions.</p>'+metrics([["Prepared",c.prepared],["Copied",c.copied],["Share sheets",c.shared]])+'</section><section class="p4-panel"><h2>Incoming invite activity</h2><p class="p3-muted">One first-touch record per invite code in this browser. Other browsers keep their own activity; no server joins these records.</p>'+metrics([["Opened",c.opened],["Recreated",c.recreated],["Generated",c.generated],["Published",c.published],["Joined demo",c.joined]])+(rows?'<div class="p4-receipts">'+rows+'</div>':'<p class="p4-notice">No incoming invites in this browser yet. Open a link from another browser to test the recipient flow.</p>')+'</section><a class="p3-filter-link" href="'+href("shoot",{local:"1"})+'">Your published work</a><button type="button" class="p3-filter-link" data-action="clear-invites">Clear local invite history</button></section>';
   }
   function report(p,m,trigger){
     modal("Report or hide work",'<p>Choose a reason. This hides the example in your browser only and does not contact a moderator.</p><label for="p3-report-reason">Reason</label><select id="p3-report-reason">'+["Privacy or rights","Inappropriate content","Misleading example","Other"].map(x=>'<option>'+x+'</option>').join("")+'</select><button class="p3-recreate" type="button" data-action="confirm-report" data-work="'+e(m.workKey)+'" data-post="'+e(p.id)+'">Report and hide</button>',trigger);
@@ -164,6 +236,11 @@
   }
   app.addEventListener("change",ev=>{
     const t=ev.target;
+    if(t.id==="p4-include-ref"&&shareSession){
+      shareSession.code=t.checked?G.prepare(storage,shareSession.work.subject)||"":"";
+      if(t.checked&&!shareSession.code){t.checked=false;document.getElementById("p3-dialog-status").textContent="Invite storage unavailable. Regular work link retained.";}
+      updateShareLink();
+    }
     if(t.id==="p3-category")navigate(t.value,route.local?{local:"1"}:{});
     if(t.id==="p3-rank-category"||t.id==="p3-division")navigate("rankings",{category:document.getElementById("p3-rank-category").value,division:document.getElementById("p3-division").value,range:route.range});
   });
@@ -180,9 +257,31 @@
     if(action==="close")dialog.close();
     if(action==="more"){const previous=shown;append();const next=document.querySelectorAll("#p3-grid .p3-card")[previous];next?.scrollIntoView({block:"start",behavior:motion.matches?"instant":"smooth"});next?.focus({preventScroll:true});}
     if(action==="restore"){notify(M.restore(storage,b.dataset.key)?"Work restored.":"Unable to update browser storage.");hidden();}
-    if(action==="copy"||action==="native-share"){
-      const input=document.getElementById("p3-share-url"),msg=document.getElementById("p3-dialog-status");
-      try{if(action==="native-share")await navigator.share({url:input.value});else await navigator.clipboard.writeText(input.value);msg.textContent=action==="copy"?"Link copied.":"Share sheet completed.";}catch(err){if(err.name!=="AbortError"){input.select();msg.textContent="Copy the selected link manually.";}}
+    if(action==="prepare-invite"){
+      const choice=inviteChoices[Number(document.getElementById("p4-invite-work").value)];if(choice)share(choice.p,choice.m,b,{invite:true});
+    }
+    if(action==="join-demo"){
+      const result=G.join(storage,b.dataset.code);
+      if(result.ok){if(route.section==="work")workPage();else if(route.section==="invite")invitePage();}
+      notify(result.message);
+    }
+    if(action==="clear-invites")modal("Clear invite activity?",'<p>This removes your local invite records only. Your publications and ratings remain unchanged. Your anonymous code and joined marker are retained to prevent self and repeat joins.</p><button class="p3-recreate" type="button" data-action="confirm-clear-invites">Clear activity</button>',b);
+    if(action==="confirm-clear-invites"){const ok=G.clearHistory(storage);dialog.close();invitePage();notify(ok?"Invite history cleared here.":"Unable to clear browser storage.");}
+    if(action==="share-mode"&&shareSession&&Object.hasOwn(S.modes,b.dataset.mode)){shareSession.mode=b.dataset.mode;previewShare();}
+    if(action==="download-card"&&shareSession?.blob){
+      const s=shareSession,url=URL.createObjectURL(s.blob),a=document.createElement("a");
+      a.href=url;a.download="autohdr-"+s.mode+"-"+V.slug(s.work.item.name).slice(0,70)+".png";
+      document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+      document.getElementById("p3-dialog-status").textContent="PNG download requested. Copy the work link separately.";
+    }
+    if(["copy","copy-caption","native-share"].includes(action)&&shareSession){
+      const session=shareSession,input=document.getElementById(action==="copy-caption"?"p4-caption":"p3-share-url"),msg=document.getElementById("p3-dialog-status");
+      try{
+        if(action==="native-share"){await navigator.share({title:session.work.item.name,url:input.value});}
+        else await navigator.clipboard.writeText(input.value);
+        if(session.code)G.markOutgoing(storage,session.code,session.work.subject,action==="native-share"?"shared":"copied");
+        if(msg.isConnected)msg.textContent=action==="native-share"?"Share sheet completed.":"Copied.";
+      }catch(err){if(err.name!=="AbortError"&&msg.isConnected){input.focus();input.select();msg.textContent="Copy the selected text manually.";}}
     }
     if(action==="confirm-report"){
       const p=postMap.get(b.dataset.post),m=p?.media.find(m=>m.workKey===b.dataset.work);

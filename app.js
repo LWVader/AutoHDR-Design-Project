@@ -5,6 +5,8 @@
   const app = document.getElementById("app");
   const lightbox = document.querySelector("dialog");
   const kit = window.KIT;
+  const G=window.AutoHDRGrowth;
+  const track=(action)=>{try{return G?.trackTool(localStorage,location.search,current,action);}catch{return false;}};
   const {types,kindType,escape,isVideo,local,visual,slug,sampleId,icon,media,binaryHouse,slotGuide,hero}=window.AutoHDRToolView;
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   let current, state, videoCleanup = () => {}, timer, routeKey;
@@ -63,6 +65,7 @@
       return;
     }
     state=initialState();
+    track("recreate");
     document.title=current.name+" | AutoHDR";
     app.innerHTML='<div class="p1-page"><div class="p1-top"><a class="p1-back" href="./index.html#/'+r.type+'">'+icon("back")+' '+types[r.type].label+'</a>'+(current.localDraft?'<a class="p1-textlink p2-edit-local" href="./index.html#/create-tool?edit='+escape(r.id)+'">Edit local tool</a>':'')+binaryHouse()+'</div><div class="p1-layout">'+hero(current,{exampleHref:href("outputs")})+'<section id="tool-upload" class="p1-setup" aria-label="Upload and generate" tabindex="-1"></section></div>'+galleries()+'</div>';
     renderSetup();
@@ -89,7 +92,7 @@
     if (state.stage==="loading") {
       box.innerHTML='<div class="p1-state" role="status"><div class="p1-spinner"></div><h2>Generating demo result</h2><p>Preparing the supplied example. Your photos stay on this device.</p><button class="p1-secondary" data-action="cancel">Cancel</button></div>';
     } else if (state.stage==="result") {
-      box.innerHTML='<div class="p1-state p1-result"><div class="p1-section-heading"><h2 tabindex="-1" id="p1-result-title">Your demo result</h2><span class="p1-demo">Demo</span></div><p class="p1-muted">This is the matching supplied example, not an AI edit of your upload.</p><div class="p1-result-media">'+media(current.featured?.output,{zoom:true,eager:true})+'</div><a class="p1-primary" download href="'+escape(current.featured.output.src)+'">'+icon("download")+' Download example</a><div class="p1-result-actions"><button class="p1-secondary" data-action="publish">'+(state.published?"Publication saved locally":"Publish demo")+'</button><button class="p1-secondary" data-action="share">'+icon("share")+' Share tool</button></div><div id="p1-publish"></div><p role="status" class="p1-status">'+escape(state.message)+'</p>'+(state.published?'<a class="p1-textlink" href="./index.html#/feed/shoot?local=1">View local feed '+icon("arrow")+'</a>':'')+'<button class="p1-textlink" data-action="edit">Edit inputs</button></div>';
+      box.innerHTML='<div class="p1-state p1-result"><div class="p1-section-heading"><h2 tabindex="-1" id="p1-result-title">Your demo result</h2><span class="p1-demo">Demo</span></div><p class="p1-muted">This is the matching supplied example, not an AI edit of your upload.</p><div class="p1-result-media">'+media(current.featured?.output,{zoom:true,eager:true})+'</div><a class="p1-primary" download href="'+escape(current.featured.output.src)+'">'+icon("download")+' Download example</a><div class="p1-result-actions"><button class="p1-secondary" data-action="publish">'+(state.published?"Publication saved locally":"Publish demo")+'</button><button class="p1-secondary" data-action="share">'+icon("share")+' Share result</button></div><div id="p1-publish"></div><p role="status" class="p1-status">'+escape(state.message)+'</p>'+(state.published?'<a class="p1-textlink" href="./index.html#/feed/shoot?local=1">View local feed '+icon("arrow")+'</a><a class="p1-textlink" href="./index.html#/feed/creator/local-you">Your creator profile '+icon("arrow")+'</a>':'')+'<button class="p1-textlink" data-action="edit">Edit inputs</button></div>';
     } else if (state.stage==="review") {
       box.innerHTML='<div class="p1-state"><h2 id="p1-review-title" tabindex="-1">Check your inputs</h2><p class="p1-muted">Confirm each image matches the creator’s guidance. This demo checks file types, not photo content.</p><div class="p1-review-list">'+current.slots.map((s,i)=>'<div><div class="p1-review-thumbnail">'+(state.files[i][0]?.src && !isVideo(state.files[i][0])?media(state.files[i][0]):'<span>'+icon("check")+'</span>')+'</div><div><strong>'+escape(s.name)+'</strong><p>'+escape(state.files[i].length>1?state.files[i].length+" files":fileName(state.files[i][0]))+'</p><small>'+escape(s.guidance || s.description)+'</small></div></div>').join("")+'</div><label class="p1-confirm"><input type="checkbox" id="p1-confirm"> My inputs match these requirements.</label><button class="p1-primary" data-action="generate" disabled>Generate demo '+icon("arrow")+'</button><button class="p1-textlink" data-action="edit">Change inputs</button><p class="p1-status" role="status">'+escape(state.message)+'</p></div>';
     } else {
@@ -154,7 +157,7 @@
     return {src,name:file.name,alt:file.name,kind:slot.kind,objectUrl:true,signature:file.name+":"+file.size+":"+file.lastModified};
   }
   function updateSlot(i,files) {
-    state.files[i].forEach(f=>{if(f.objectUrl) URL.revokeObjectURL(f.src);});state.files[i]=files;state.stage="upload";state.published=false;
+    state.files[i].forEach(f=>{if(f.objectUrl) URL.revokeObjectURL(f.src);});state.files[i]=files;state.stage="upload";state.published=false;state.shareAfterPublish=false;
   }
   async function chooseFiles(i,files) {
     if (!files.length || state.stage!=="upload" || state.pending.has(i)) return;
@@ -207,6 +210,7 @@
         element.onerror=null;element.onload=null;element.onloadedmetadata=null;
         if(run!==operation || state.stage!=="loading")return;
         state.stage=ok?"result":"review";state.message=ok?"":"The supplied result could not be opened. Try generating again.";
+        if(ok)track("generate");
         renderSetup(ok?"p1-result-title":"p1-review-title");
       }
       if(isVideo(output)){element.preload="metadata";element.onloadedmetadata=()=>finish(true);}
@@ -217,11 +221,11 @@
   function showPublish() {
     const region=document.getElementById("p1-publish");
     if(state.published){region.innerHTML='<p class="p1-muted">Saved in this browser only. <a href="./index.html#/feed/shoot?local=1">View local feed</a>. Nothing has been posted publicly.</p>';return;}
-    region.innerHTML='<div class="p1-publish-box"><h3>Publish to demo feed</h3><p>Only the supplied example will be saved locally. Your uploaded files and location information are not shared.</p><label class="p1-confirm"><input id="p1-rights" type="checkbox"> I confirm I have the right to share this work.</label><button class="p1-primary" data-action="confirm-publish" disabled>Confirm demo publication</button><button class="p1-textlink" data-action="close-publish">Cancel</button></div>';
+    region.innerHTML='<div class="p1-publish-box"><h3>Publish to demo feed</h3><p>Only the supplied example will be saved locally. A share card and link can use this example after rights confirmation; your uploaded files, custom definitions and location information are not shared.</p><label class="p1-confirm"><input id="p1-rights" type="checkbox"> I confirm I have the right to share this work.</label><button class="p1-primary" data-action="confirm-publish" disabled>Confirm demo publication</button><button class="p1-textlink" data-action="close-publish">Cancel</button></div>';
     document.getElementById("p1-rights").focus();
   }
   function confirmPublish() {
-    if(!document.getElementById("p1-rights")?.checked)return;
+    if(state.stage!=="result"||!document.getElementById("p1-rights")?.checked)return;
     // No filenames, private inputs, EXIF or location are persisted.
     try{
       const key="autohdr-demo-publications-v1";
@@ -230,20 +234,25 @@
       const challengeTypes={"natural-light":"photo-models","architecture-in-motion":"video-presets","creative-color":"photo-presets"};
       const record={toolId:current.r.id,type:current.r.type,variant:current.r.variant||0,exampleId:current.featured.id,stockExample:current.featured.stockExample===true,createdAt:new Date().toISOString(),rightsConfirmed:true,...(challenge && challengeTypes[challenge]===current.r.type?{challengeId:challenge}:{})};
       localStorage.setItem(key,JSON.stringify([...existing.filter(x=>x.toolId!==record.toolId || x.exampleId!==record.exampleId || (x.variant||0)!==record.variant),record]));
-      state.published=true;state.message="Demo publication saved. Visible only in your local feed.";
+      state.published=true;state.message="Demo publication saved. Visible in your local feed; share the supplied example when ready.";
+      track("publish");
     }catch{state.message="Browser storage is unavailable. Nothing was published.";}
     renderSetup();
+    if(state.published&&state.shareAfterPublish){state.shareAfterPublish=false;share();}
   }
-  async function share() {
-    if(current.localDraft){state.message="This tool is saved in this browser only. It cannot be shared publicly.";renderSetup();return;}
-
-    const url=new URL(location.href);url.hash=href().slice(1);
-    try{
-      if(navigator.share){await navigator.share({title:current.name,text:"Try this AutoHDR demo tool",url:url.href});state.message="Tool link shared.";}
-      else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url.href);state.message="Tool link copied.";}
-      else throw Error("Clipboard unavailable");
-    }catch(error){if(error.name==="AbortError")return;state.message="Copy this tool link: "+url.href;}
-    renderSetup();
+  function share() {
+    // A result is shareable only after explicit rights confirmation. No local tool or file ID is sent.
+    if(!G)return;
+    const choice=G.subjectFromView(kit,current);
+    if(!choice){state.message="This result has no shareable supplied example. Your files stay local.";renderSetup();return;}
+    if(!state.published){
+      state.shareAfterPublish=true;
+      showPublish();
+      return;
+    }
+    const url=new URL(G.workLink(location.href,choice.subject,"",true));
+    if(choice.sourceOnly)url.hash+="&source=1";
+    location.href=url.href;
   }
   app.addEventListener("click",event=>{
     const action=event.target.closest("[data-action]")?.dataset.action;
@@ -255,10 +264,10 @@
       if(action==="review")review();
       if(action==="generate")generate();
       if(action==="cancel"){operation++;clearTimeout(timer);state.stage="review";renderSetup("p1-review-title");}
-      if(action==="edit"){state.stage="upload";state.message="";renderSetup();scrollToSection("tool-upload");}
+      if(action==="edit"){state.stage="upload";state.published=false;state.shareAfterPublish=false;state.message="";renderSetup();scrollToSection("tool-upload");}
       if(action==="publish")showPublish();
       if(action==="confirm-publish")confirmPublish();
-      if(action==="close-publish")document.getElementById("p1-publish").innerHTML="";
+      if(action==="close-publish"){state.shareAfterPublish=false;document.getElementById("p1-publish").innerHTML="";}
       if(action==="share")share();
       if(action==="more" || action==="more-curated"){const grid=event.target.closest(".p1-gallery-group").querySelector(".p1-gallery-grid");const entries=action==="more"?current.related.slice(24):current.curated.slice(18);grid.insertAdjacentHTML("beforeend",entries.map(galleryCard).join(""));event.target.remove();}
       return;
