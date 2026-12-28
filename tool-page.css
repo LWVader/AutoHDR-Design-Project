@@ -178,3 +178,5 @@ body:has(.p1-page) .sky { background: radial-gradient(ellipse at 85% 0%,#12333d8
   .p1-page * { transition:none !important;scroll-behavior:auto !important; }
   .p1-spinner { animation:none;border-color:var(--mint); }
 }
+
+.p2-edit-local { margin-left: auto; }

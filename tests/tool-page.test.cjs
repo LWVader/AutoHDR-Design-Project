@@ -28,12 +28,13 @@ function harness() {
     matchMedia:()=>({matches:true,addEventListener(){}}), localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},
     navigator:{},console
   });
-  for(const f of ["data.js","examples.js","tool-catalog.js"])vm.runInContext(read(f),context,{filename:f});
+  context.window.localStorage=context.localStorage;
+  for(const f of ["data.js","examples.js","tool-catalog.js","tool-page-view.js","creator-model.js"])vm.runInContext(read(f),context,{filename:f});
   // Evaluate the actual production implementation with a small DOM double.
   const instrumented=read("app.js").replace(/\n  render\(\);\n\}\)\(\);\s*$/,
     '\n  globalThis.testAPI={route,resolve,render,review,samples,generate,validateFile,confirmPublish, get state(){return state}, get current(){return current}};\n})();');
   vm.runInContext(instrumented,context,{filename:"app.js"});
-  return {api:context.testAPI,kit:context.window.KIT,location,app,get,storage};
+  return {api:context.testAPI,kit:context.window.KIT,creator:context.window.AutoHDRCreator,localStorage:context.localStorage,location,app,get,storage};
 }
 const types={models:"photo-models",photo:"photo-presets",video:"video-presets",templates:"video-templates"};
 test("all marketplace catalog routes and variants resolve with a labeled input and output",()=>{
@@ -112,4 +113,20 @@ test("community examples stay on the exact tool and include catalog-only stock s
   location.hash="#/video-presets/clip-five-shot-sunlit-architecture-montage";
   const five=api.resolve(api.route());
   assert.ok(five.related.every(row=>row.asset.toolId==="five-shot-sunlit-architecture-montage"));
+});
+test("creator-published local route supports the existing upload/review/result flow",async()=>{
+  const {api,kit,creator,localStorage,location,app,get}=harness();
+  const example=creator.exampleSets(kit,"video-presets").find(x=>x.toolId==="five-shot-sunlit-architecture-montage");
+  const draft=creator.useExample(creator.newDraft("video-presets"),example);
+  draft.name="Architecture creator test";draft.description="Turn five matching photos into a walkthrough.";
+  const {record}=creator.publish(localStorage,draft,kit,true);
+  location.hash="#/video-presets/"+record.id;
+  api.render();
+  assert.match(app.innerHTML,/Architecture creator test/);
+  assert.match(app.innerHTML,/Edit local tool/);
+  assert.equal(api.current.slots.length,5);
+  api.samples();api.review();get("p1-confirm").checked=true;api.generate();
+  await new Promise(res=>setTimeout(res,300));
+  assert.equal(api.state.stage,"result");
+  assert.equal(api.current.featured.output.src,example.asset.output.src);
 });

@@ -1,0 +1,7 @@
+/* Native publishing entry, using the existing dark/mint marketplace palette. */
+.p2-catalog-entry{display:flex;justify-content:flex-end;align-items:center;margin:2px 0 12px;padding:0;min-width:0}
+.p2-catalog-entry a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid #40d9cb60;border-radius:12px;background:#123536a6;color:#b7fff4;font-family:inherit;line-height:1.25;font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap;transition:background .2s,border-color .2s}
+.p2-catalog-entry a:hover{background:#1d5351;border-color:#66f2e2}
+.p2-catalog-entry a:focus-visible,[data-creator-entry]:focus-visible{outline:2px solid #6fffe7;outline-offset:3px}
+@media(max-width:767px){.p2-catalog-entry{margin:0 0 8px}.p2-catalog-entry a{min-height:44px}}
+@media(prefers-reduced-motion:reduce){.p2-catalog-entry a{transition:none}}
