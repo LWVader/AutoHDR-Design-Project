@@ -25,3 +25,13 @@
     inset: -4px;
   }
 }
+
+/* Keep the fixed header opaque at its logo/navigation height on desktop. */
+.p5-editor-scrim {
+  display: block !important;
+  height: 112px;
+  background: linear-gradient(to bottom, #000 0, #000 76%, #0000 100%);
+}
+@media (max-width: 767px) {
+  .p5-editor-scrim { height: calc(92px + env(safe-area-inset-top, 0px)); }
+}

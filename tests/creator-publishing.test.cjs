@@ -90,7 +90,7 @@ test("example-free publishing is explicit; foreign examples and storage failure 
   assert.equal(M.publish(storage,invalid,kit,true).ok,false);
   assert.throws(()=>M.publish({getItem(){return null;},setItem(){throw Error("storage failure");}},draft,kit,true),/storage failure/);
 });
-test("static routes load the shared preview/model before the studio and tool; marketplace loads its entry",()=>{
+test("static routes load the shared preview/model before the studio and tool; marketplace loads the React creator entry",()=>{
   const source=fs.readFileSync(path.join(__dirname,"../start.js"),"utf8");
   function filesFor(hash){
     const files=[];
@@ -104,7 +104,9 @@ test("static routes load the shared preview/model before the studio and tool; ma
   assert.ok(studio.includes("creator.css"));
   assert.deepEqual(studio.slice(-3),["tool-page-view.js","creator-model.js","creator.js"]);
   assert.deepEqual(filesFor("#/photo-presets/local-test").slice(-6),["tool-page-view.js","creator-model.js","feed-fixtures.js","tool-page-model.js","growth-model.js","app.js"]);
-  assert.ok(filesFor("#/video-presets").includes("creator-entry.js"));
+  assert.ok(filesFor("#/video-presets").includes("editor.js"));
+  assert.ok(!filesFor("#/video-presets").includes("creator-entry.js"));
+  assert.match(fs.readFileSync(path.join(__dirname,"../src/shared/models/components/CatalogBrowser.jsx"),"utf8"), /#\/create-tool\?type=/);
   assert.ok(filesFor("#/feed/shoot").includes("feed-page.js"));
   assert.ok(filesFor("#/feed/examples").includes("community.js"));
 });

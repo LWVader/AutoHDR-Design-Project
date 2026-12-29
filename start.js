@@ -31,14 +31,14 @@
   }
   template.remove();
   window.KIT = {};
-  const styles = current === "feed" ? ["styles.css", "feed-page.css", "growth.css"] : current === "creator" ? ["styles.css", "tool-page.css", "creator.css"] : current === "sample" ? ["styles.css", "tool-page.css"] : ["editor-base.css", current + ".css", ...(current === "editor" ? ["creator-entry.css"] : [])];
+  const styles = current === "feed" ? ["styles.css", "feed-page.css", "growth.css"] : current === "creator" ? ["styles.css", "tool-page.css", "creator.css"] : current === "sample" ? ["styles.css", "tool-page.css"] : ["editor-base.css", current + ".css"];
   for (const file of styles) {
     const link = document.createElement("link");
     link.rel = "stylesheet";
     link.href = file;
     document.head.append(link);
   }
-  const scripts = current === "editor" ? ["editor.js", "creator-entry.js"] :
+  const scripts = current === "editor" ? ["editor.js"] :
     current === "feed" ? ["data.js", "examples.js", "tool-catalog.js", "tool-page-view.js", "creator-model.js", "tool-page-model.js", "feed-fixtures.js", "feed-model.js", "growth-model.js", "share-card.js", "feed-page.js"] :
     current === "sample" || current === "creator" ? ["data.js", "examples.js", "tool-catalog.js", "tool-page-view.js", "creator-model.js", ...(current === "sample" ? ["feed-fixtures.js", "tool-page-model.js", "growth-model.js"] : []), current === "creator" ? "creator.js" : "app.js"] : ["data.js", "examples.js", "community.js"];
   for (const file of scripts) {

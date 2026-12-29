@@ -1,99 +1,60 @@
-import clsx from "clsx";
-import Link from "@/link";
-import { GLASS_SURFACE_CLASS } from "@/shared/components/Button";
-import { QClayRating } from "@/shared/components/QClayRating";
-import { ArrowRightIcon } from "@/shared/icons/ArrowRightIcon";
-import { ModelCard } from "@/shared/listing/components/ModelCard";
-import s from "./CatalogBrowser.styles";
-import { CatalogMobilePrice } from "./CatalogMobilePrice";
-const MOBILE_HIDDEN_PIPELINE_LABELS = /* @__PURE__ */ new Set([
-  "RAW-to-edit",
-  "edit-to-edit",
-  "photoshoot-to-video"
-]);
-// Visual captions for the local examples only.
-const presetCaptions = {
-  "Warm Bathroom Shadow Detail and Reveal": "Just End Frame",
-  "Courtyard Sunrise and Coastal Rush Montage": "Start Frame + End Frame",
-  "Exterior Lights Out and Interior Reveal": "Just Start Frame",
-  "Pool Terrace Lifestyle": "Reference Photo"
-};
-function CatalogModelCard({
-  asset,
-  compact = false,
-  showCreatorLink = false,
-  autoPlayWhenVisible = false,
-  showSoundControl = false,
-  onSelect,
-  mobilePrice
-}) {
-  const { rating, reviewCount } = asset;
-  // Reuse the kit's mock totals for both card sizes.
-  const unit = asset.category === "video" || asset.category === "video-presets" ? "generation" : "edit";
-  const countLabel = reviewCount == null ? undefined : `${reviewCount.toLocaleString("en-US")} ${unit}${reviewCount === 1 ? "" : "s"}`;
-  const presetBadge = asset.category === "video-presets"
-    ? presetCaptions[asset.title] ?? (asset.family.labels.includes("video-to-video") ? "Video to Video" : "Photo to Video")
-    : undefined;
-  const creatorLink = showCreatorLink && asset.isPreview && asset.author?.trim() && <Link
-    aria-label={`View video presets by ${asset.author}`}
-    className={clsx(
-      GLASS_SURFACE_CLASS,
-      s.creatorLink,
-      "z-20 -my-1 inline-flex size-6 shrink-0 items-center justify-center self-center rounded-full transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint md:-my-0.5 pointer-coarse:after:absolute pointer-coarse:after:-inset-1"
-    )}
-  >
-      <ArrowRightIcon className="size-4 -rotate-45" />
-    </Link>;
-  const mobileTag = asset.family.labels.find(
-    (label) => label !== "Preset" && !MOBILE_HIDDEN_PIPELINE_LABELS.has(label)
-  );
-  return <ModelCard
-    family={asset.family}
-    showLabels={false}
-    catalogTag={presetBadge}
-    shape="4:3"
-    compact={compact}
-    autoPlayWhenVisible={autoPlayWhenVisible}
-    showSoundControl={showSoundControl}
-    onSelect={onSelect}
-    className={clsx("min-w-0 text-left", compact && s.compactCard)}
-    mobileCatalogSummary={{
-      creator: asset.author || "Not listed",
-      creatorLink,
-      rating: asset.mobileRating ?? rating,
-      tag: mobileTag,
-      countLabel,
-      price: mobilePrice ?? <CatalogMobilePrice asset={asset} />
-    }}
-    catalogFooter={() => <div
-      className={clsx(
-        "flex min-w-0 flex-col gap-2 px-3",
-        compact ? "pb-2" : "pb-1.5 pt-2"
-      )}
-    >
-          <div className="kit-rating-container">
-            <QClayRating rating={rating ?? 0} countLabel={countLabel} />
-          </div>
-          <div className="flex min-w-0 items-baseline justify-between gap-2">
-            <p
-      className="flex min-w-0 items-baseline gap-[0.25em] body-text-16-20 text-white/50"
-      title={asset.author || void 0}
-    >
-              <span className="shrink-0">Creator: </span>
-              <span className="relative min-w-0 font-medium text-white before:absolute before:inset-0 before:-z-1 before:bg-mint/16 before:blur-sm">
-                <span className="block truncate">
-                  {asset.author || "Not listed"}
-                </span>
-              </span>
-              {creatorLink}
-            </p>
-            <span className="shrink-0 whitespace-nowrap text-right body-text-12-16 text-white/60">
-              <CatalogMobilePrice asset={asset} />
-            </span>
-          </div>
-        </div>}
-  />;
+import { useState } from "react";
+import { familyTitleSplit, gridMembers } from "@/shared/listing/config/modelRegistry";
+import { SHOWCASES } from "@/app/edit/_config/showcases";
+import demoComparisons from "@/demo-comparisons.json";
+import { ChevronRightIcon } from "@/shared/icons/ChevronRightIcon";
+import { creatorName } from "./catalog-results";
+
+// Use a matched pair from the same supplied example, or a separately marked
+// illustrative pair. Never combine an unrelated original with a catalog result.
+function proofFor(source, member, members) {
+  if (member.beforeImage && member.afterImage)
+    return { before: member.beforeImage, after: member.afterImage };
+  if (members.length === 1 && demoComparisons.pairs[source.id])
+    return { ...demoComparisons.pairs[source.id], illustrative: true };
+  if (source.kind === "models" && members.length === 1) {
+    const pair = SHOWCASES.find(item => "model-" + item.key === source.id)?.pairs?.[0];
+    if (pair) return pair;
+  }
+  if (members.length === 1 && source.before && source.after)
+    return { before: source.before, after: source.after };
+  if (member.playSrc && source.inputs?.[0]?.url && source.inputs[0].kind !== "video" && !/\.(mp4|webm|mov)$/i.test(source.inputs[0].url))
+    return { before: source.inputs[0].url, after: member.image, video: true };
+  return { after: member.afterImage || member.image || source.poster, video: Boolean(member.playSrc) };
 }
-export {
-  CatalogModelCard
-};
+function priceFor(asset) {
+  if (Number.isFinite(asset.credits)) return asset.credits + (asset.credits === 1 ? " credit" : " credits");
+  if (asset.category === "video" && asset.isPreview) return "$30";
+  return "Price not listed";
+}
+export function CatalogModelCard({ asset, source, eager = false }) {
+  const members = gridMembers(asset.family);
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const member = members[selectedIndex] ?? members[0];
+  const { base, variantOf } = familyTitleSplit(asset.family);
+  const proof = proofFor(source, member, members);
+  const title = base || member.title;
+  const creator = creatorName(source.creator || asset.author);
+  const modelHref = member.url;
+  const [path, query] = modelHref.split("?");
+  const galleryHref = path + "/outputs" + (query ? "?" + query : "");
+  const description = member.text || source.summary || (proof.video ? "Preview the video and its required inputs." : "Explore the finished look.");
+  const price = priceFor(asset);
+  return <article className="p5-card">
+    <a href={modelHref} className="p5-card-visual" aria-label={`Open ${member.title} tool`}>
+      <img className="p5-result-photo" src={proof.after} alt={`${title} ${proof.illustrative ? "illustrative" : "catalog"} ${proof.video ? "video poster" : "result"}`} loading={eager ? "eager" : "lazy"} decoding="async" />
+      <span className="p5-photo-label p5-after-label">{proof.video ? "Video preview" : proof.before ? "After" : "Result"}</span>
+      {proof.before && <span className="p5-before-inset"><img src={proof.before} alt={proof.video ? "Source photo" : "Before photo"} loading={eager ? "eager" : "lazy"} decoding="async" /><span className="p5-photo-label">{proof.video ? "Input" : "Before"}</span></span>}
+      {proof.illustrative && <span className="p5-illustrative">Illustrative demo</span>}
+    </a>
+    <div className="p5-card-content">
+      <div className="p5-card-title-row"><h2><a href={modelHref}>{title}</a></h2><span className="p5-price" title="Prototype price; no billing">{price}</span></div>
+      <p className="p5-style">{description}</p>
+      <p className="p5-creator">{creator === "Creator not listed" ? creator : "By " + creator}</p>
+      {proof.illustrative && <p className="p5-proof-note">AI-generated illustration, not model output.</p>}
+      {!proof.before && !proof.video && <p className="p5-proof-note">Original not supplied</p>}
+      {members.length > 1 && <label className="p5-variant"><span>Variant</span><select aria-label={`${title} variant`} value={selectedIndex} onChange={e => setSelectedIndex(Number(e.target.value))}>{members.map((item,i) => <option key={item.key} value={i}>{variantOf(item) || item.title}</option>)}</select></label>}
+      <div className="p5-card-actions"><a className="p5-examples" href={galleryHref}>{proof.video ? "Watch examples" : "View examples"}</a><a className="p5-open-tool" href={modelHref}>Use tool <ChevronRightIcon /></a></div>
+    </div>
+  </article>;
+}

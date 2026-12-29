@@ -1837,14 +1837,14 @@
     "id": "model-editorial",
     "category": "photo",
     "title": "Editorial",
-    "author": "???",
+    "author": "Creator not listed",
     "credits": 3,
     "rating": 3.1,
     "reviewCount": 20,
     "isPreview": true,
     "family": {
       "key": "model-editorial",
-      "creator": "???",
+      "creator": "Creator not listed",
       "labels": [
         "RAW-to-edit",
         "edit-to-edit"
