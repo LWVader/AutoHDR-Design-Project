@@ -19,7 +19,7 @@ function editLandingHref(search, tab, category, sort) {
   query.set("tab", tab);
   if (category) query.set("category", catalogSlug(category));
   else query.delete("category");
-  if (sort !== "rating") query.set("sort", sort);
+  if (sort !== "featured") query.set("sort", sort);
   else query.delete("sort");
   return `/edit?${query}`;
 }

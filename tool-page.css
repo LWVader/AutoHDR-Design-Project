@@ -180,3 +180,15 @@ body:has(.p1-page) .sky { background: radial-gradient(ellipse at 85% 0%,#12333d8
 }
 
 .p2-edit-local { margin-left: auto; }
+
+/* Phase 5: same-scene exposure guidance, visible before any upload. */
+.p5-demo-disclosure { color:#bac5ca; font-size:12px; line-height:1.5; margin:8px 0 0; }
+.p5-bracket-guide { display:grid; gap:10px; padding:12px; margin:12px 0; border:1px solid #ffffff24; border-radius:12px; background:#0a0a0a; color:#bac5ca; font-size:13px; line-height:1.5; }
+.p5-bracket-guide strong { color:#fff; font-weight:600; }
+.p5-bracket-frames { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.p5-bracket-frames figure { margin:0; min-width:0; border:1px solid #ffffff22; border-radius:8px; overflow:hidden; background:#0b1215; }
+.p5-bracket-frames img { width:100%; aspect-ratio:3/2; object-fit:cover; display:block; }
+.p5-bracket-frames figcaption { padding:6px; font-size:11px; color:#fff; font-weight:500; }
+.p5-bracket-result { border-color:#30d4f1!important; }
+.p5-bracket-result figcaption { color:#30d4f1; }
+@media (min-width:1100px) { .p5-bracket-frames { grid-template-columns:repeat(2,minmax(0,1fr)); } }

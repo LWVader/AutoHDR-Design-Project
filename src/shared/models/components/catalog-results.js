@@ -5,30 +5,6 @@ import {
   FEATURED_VIDEO_PRESET_ID,
   VIDEO_PRESET_CATEGORIES
 } from "../config/video-preset-categories";
-const sampleRatings = [
-  { rating: 4.5, count: 20 },
-  { rating: 3.1, count: 20 },
-  { rating: 4.8, count: 20 },
-  { rating: 2.5, count: 10 },
-  { rating: 4.9, count: 35 },
-  { rating: 4.2, count: 15 }
-];
-function displayRating(asset) {
-  if (asset.catalogCard)
-    return {
-      rating: asset.rating ?? 0,
-      count: asset.ratingCount ?? 0,
-      placeholder: false
-    };
-  if (asset.rating != null && (asset.ratingCount ?? 0) > 0)
-    return {
-      rating: asset.rating,
-      count: asset.ratingCount ?? 0,
-      placeholder: false
-    };
-  const index = Array.from(asset.id).reduce((sum, char) => sum + char.charCodeAt(0), 0) % sampleRatings.length;
-  return { ...sampleRatings[index], placeholder: true };
-}
 function catalogAsset(asset) {
   return window.KIT.display[window.KIT.catalog.findIndex((a) => a.id === asset.id)];
 }
@@ -40,60 +16,35 @@ function compareKnown(a, b, direction) {
   if (b == null) return -1;
   return (a - b) * direction;
 }
-function publishedTime(asset) {
-  const published = asset.catalogCard?.createdAt ?? asset.published;
-  if (!published) return void 0;
-  const time = Date.parse(published);
-  return Number.isFinite(time) ? time : void 0;
+function creatorName(value) {
+  const name = String(value || "").trim();
+  return !name || /^\?+$/.test(name) ? "Creator not listed" : name;
 }
-function ratedValue(asset) {
-  const source = asset.catalogCard;
-  const displayed = source ? { rating: source.rating, count: source.reviewCount } : displayRating(asset);
-  const count = knownNumber(displayed.count);
-  return {
-    rating: count != null && count > 0 ? knownNumber(displayed.rating) : void 0,
-    count
+function creatorPriority(asset) {
+  const name = creatorName(asset.creator);
+  return name === "AutoHDR" ? 1 : name === "Creator not listed" ? 2 : 0;
+}
+function orderCatalogAssets(list, task, sort = "featured") {
+  const price = asset => {
+    const display = asset.catalogCard || catalogAsset(asset) || {};
+    return knownNumber(display.credits) ?? knownNumber(asset.credits) ??
+      (display.category === "video" && display.isPreview ? 30 : undefined);
   };
+  if (sort === "name") return [...list].sort((a,b) => a.title.localeCompare(b.title));
+  if (sort === "price-asc" || sort === "price-desc")
+    return [...list].sort((a,b) => compareKnown(price(a),price(b),sort === "price-asc" ? 1 : -1));
+  // Featured is stable catalog order, with named independent photographers first.
+  return [...list].sort((a,b) => task === "models" ? creatorPriority(a)-creatorPriority(b) :
+    task === "video" ? Number(b.id === FEATURED_VIDEO_PRESET_ID)-Number(a.id === FEATURED_VIDEO_PRESET_ID) : 0);
 }
-function orderCatalogAssets(list, task, sort) {
-  if (sort) {
-    if (sort === "trending") return [...list];
-    const priceField = list.some(
-      (asset) => knownNumber(asset.catalogCard?.credits) != null
-    ) ? "credits" : "unlockPrice";
-    return [...list].sort((a, b) => {
-      if (sort === "rating" || sort === "rating-asc") {
-        const left = ratedValue(a);
-        const right = ratedValue(b);
-        return compareKnown(
-          left.rating,
-          right.rating,
-          sort === "rating-asc" ? 1 : -1
-        ) || (left.rating != null && right.rating != null ? compareKnown(left.count, right.count, -1) : 0);
-      }
-      if (sort === "oldest" || sort === "newest") {
-        return compareKnown(
-          publishedTime(a),
-          publishedTime(b),
-          sort === "oldest" ? 1 : -1
-        );
-      }
-      return compareKnown(
-        knownNumber(a.catalogCard?.[priceField]),
-        knownNumber(b.catalogCard?.[priceField]),
-        sort === "price-asc" ? 1 : -1
-      );
-    });
-  }
-  return [...list].sort(
-    (a, b) => (task === "video" ? Number(b.id === FEATURED_VIDEO_PRESET_ID) - Number(a.id === FEATURED_VIDEO_PRESET_ID) : 0) || Number(a.catalogCard?.isPreview === true) - Number(b.catalogCard?.isPreview === true) || displayRating(b).rating - displayRating(a).rating || displayRating(b).count - displayRating(a).count
-  );
-}
-function filterCatalogAssets(assets, task, primary, sort) {
+function filterCatalogAssets(assets, task, primary, sort, query = "") {
   const family = task === "all" ? assets : assets.filter((asset) => asset.kind === task);
   const activeTags = primary === "all" ? [] : [primary];
+  const terms = String(query).toLowerCase().trim().split(/\s+/).filter(Boolean);
   return orderCatalogAssets(
     family.filter((asset) => {
+      const text = [asset.title, creatorName(asset.creator), asset.summary, ...(asset.categories || [])].join(" ").toLowerCase();
+      if (!terms.every(term => text.includes(term))) return false;
       if (task === "all") {
         const selectedKind = ALL_MODEL_CATEGORIES.find(
           (category) => category.value === primary
@@ -114,7 +65,7 @@ function filterCatalogAssets(assets, task, primary, sort) {
 }
 export {
   catalogAsset,
-  displayRating,
+  creatorName,
   filterCatalogAssets,
   orderCatalogAssets
 };

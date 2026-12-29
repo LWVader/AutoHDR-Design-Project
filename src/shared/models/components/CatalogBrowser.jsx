@@ -1,112 +1,48 @@
 "use client";
 import "./catalog.css";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Button } from "@/shared/components/Button";
 import { catalog } from "@/fixtures";
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import { ChevronRightIcon } from "@/shared/icons/ChevronRightIcon";
-import { modelCardAppearance } from "@/shared/listing/components/model-card-appearance";
-import { CATALOG_CATEGORY_TITLES } from "../config/catalog-intro";
 import { resolveCatalogOption } from "../config/catalog-navigation";
 import { NEW_MODEL_CATEGORIES } from "../config/new-models-navigation";
-import { ALL_CATEGORY_LABELS } from "../config/new-models-preview";
 import { familyLabels } from "../types";
 import s from "./CatalogBrowser.styles";
-import { CatalogCategoryGrid } from "./CatalogCategoryGrid";
 import { CatalogCategoryToolbar } from "./CatalogCategoryToolbar";
+import { CatalogIntegrationLinks } from "./CatalogIntegrationLinks";
 import { CatalogIntro } from "./CatalogIntro";
 import { CatalogModelCard } from "./CatalogModelCard";
-import { CreatePresetCard } from "./CreatePresetCard";
 import { catalogAsset, filterCatalogAssets } from "./catalog-results";
-import { PersonalModels } from "@/offline";
-import { TrainModelCard } from "./TrainModelCard";
 const COLLAPSED_MODEL_COUNT = 9;
-function CatalogBrowser({
-  kind,
-  category,
-  hasCategory,
-  onCategory,
-  sort,
-  onSort
-}) {
-  const isMobile = useMediaQuery("(max-width: 767px)");
+const kinds = {models:"photo-models",photo:"photo-presets",video:"video-presets",templates:"video-templates"};
+function CatalogBrowser({ kind, category, onCategory, sort, onSort, query, onQuery }) {
   const [expandedFor, setExpandedFor] = useState("");
+  const narrow = useMediaQuery("(max-width: 560px)");
+  const medium = useMediaQuery("(max-width: 1000px)");
+  const columns = narrow ? 1 : medium ? 2 : 3;
   const selectedCategory = resolveCatalogOption(category, NEW_MODEL_CATEGORIES[kind])?.value ?? "all";
-  const selectionKey = `${kind}/${selectedCategory}/${sort}`;
+  const selectionKey = `${kind}/${selectedCategory}/${sort}/${query}`;
   const expanded = expandedFor === selectionKey;
-  const results = filterCatalogAssets(catalog, kind, selectedCategory, sort);
-  const showCategories = isMobile && kind !== "models" && !hasCategory;
-  const visibleResults = isMobile || expanded ? results : results.slice(0, COLLAPSED_MODEL_COUNT);
-  return <div className={s.contents}>
-      {(!isMobile || kind === "models" || showCategories) && <CatalogIntro kind={kind} />}
-      {showCategories ? <section aria-label={CATALOG_CATEGORY_TITLES[kind]}>
-          <CatalogCategoryGrid
-    kind={kind}
-    assets={catalog}
-    onCategory={onCategory}
-  />
-        </section> : <>
-          {!isMobile && <CatalogCategoryToolbar
-    kind={kind}
-    category={selectedCategory}
-    onCategory={onCategory}
-    sort={sort}
-    onSort={onSort}
-  />}
-          <section
-    className={s.library}
-    aria-label={`${familyLabels[kind]} examples`}
-  >
-            <div className={`${modelCardAppearance.grid} ${s.mobileMosaic}`}>
-              {!isMobile && kind === "models" && <TrainModelCard />}
-              {!isMobile && (kind === "photo" || kind === "video") && <CreatePresetCard />}
-              {visibleResults.map((asset) => <div
-    key={asset.id}
-    data-asset-id={asset.id}
-    data-asset-kind={asset.kind}
-    className={s.resultCard}
-  >
-                  <CatalogModelCard
-    asset={catalogAsset(asset)}
-    compact
-    showCreatorLink={kind === "video"}
-    autoPlayWhenVisible={isMobile || kind === "video" || kind === "templates"}
-    showSoundControl={kind === "templates"}
-  />
-                </div>)}
-            </div>
-            {!isMobile && results.length > COLLAPSED_MODEL_COUNT && <div className={s.showMore}>
-                <Button
-    variant="dark"
-    onClick={() => setExpandedFor(expanded ? "" : selectionKey)}
-    aria-expanded={expanded}
-  >
-                  {expanded ? "Show less" : "Show more"}
-                  <span
-    className={`flex transition-transform duration-300 ${expanded ? "-rotate-90" : ""}`}
-  >
-                    <ChevronRightIcon />
-                  </span>
-                </Button>
-              </div>}
-            {!results.length && <div className={s.empty}>
-                <h3>No looks match yet.</h3>
-                <p>Try another category.</p>
-                <Button
-    variant="glass"
-    size="sm"
-    onClick={() => onCategory("all")}
-  >
-                  {ALL_CATEGORY_LABELS[kind]}
-                </Button>
-              </div>}
-          </section>
-        </>}
-      {isMobile && kind === "photo" && <section className={s.accountSection} aria-label="Your presets">
-            <PersonalModels key={kind} presetType={kind} catalogPresentation />
-          </section>}
-    </div>;
+  const results = filterCatalogAssets(catalog, kind, selectedCategory, sort, query);
+  const visibleResults = expanded ? results : results.slice(0, COLLAPSED_MODEL_COUNT);
+  const isModel = kind === "models";
+  const creatorStrip = <section className="p5-creator-strip" aria-label="Creator publishing"><div><h2>{isModel ? "Train your own model" : "Create your own tool"}</h2><p>Share your signature workflow. Set up a draft and preview your tool.</p></div><a href={"#/create-tool?type=" + kinds[kind]}>{isModel ? "Create a model" : "Create a tool"} <ChevronRightIcon /></a></section>;
+  return <div className={s.contents + " p5-marketplace"}>
+    <CatalogIntro kind={kind} />
+    <CatalogCategoryToolbar kind={kind} category={selectedCategory} onCategory={onCategory} sort={sort} onSort={onSort} query={query} onQuery={onQuery} />
+    <section className="p5-library" aria-label={`${familyLabels[kind]} examples`}>
+      <div className="p5-results-heading"><p role="status" aria-live="polite">{results.length} {results.length === 1 ? "tool" : "tools"}</p><p>Demo catalog · prices illustrative</p></div>
+      <div className="p5-grid">
+        {visibleResults.map((asset,i) => <Fragment key={asset.id}><div data-asset-id={asset.id} data-asset-kind={asset.kind}>
+          <CatalogModelCard asset={catalogAsset(asset)} source={asset} eager={i < 3} />
+        </div>{i === Math.min(columns-1,visibleResults.length-1) && creatorStrip}</Fragment>)}
+      </div>
+      {results.length > COLLAPSED_MODEL_COUNT && <div className={s.showMore}><Button variant="dark" onClick={() => setExpandedFor(expanded ? "" : selectionKey)} aria-expanded={expanded}>{expanded ? "Show less" : `Show all ${results.length} tools`} <span className={expanded ? "-rotate-90" : "rotate-90"}><ChevronRightIcon /></span></Button></div>}
+      {!results.length && <div className={s.empty}><h3>No tools match.</h3><p>Try a different name, creator or category.</p><Button variant="glass" size="sm" onClick={() => {onQuery("");onCategory("all");}}>Clear filters</Button></div>}
+    </section>
+    {!results.length && creatorStrip}
+    <div className="p5-integrations"><CatalogIntegrationLinks kind={kind} /></div>
+  </div>;
 }
-export {
-  CatalogBrowser
-};
+export { CatalogBrowser };

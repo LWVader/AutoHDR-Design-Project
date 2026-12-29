@@ -166,7 +166,7 @@ export function Chrome({tab, detail}) {
   }, [open]);
 
   return <>
-    <div data-site-header-scrim="true" className={nav+"scrim pointer-events-none fixed inset-x-0 top-0 z-100 h-32 bg-gradient-to-b from-black via-black/85 to-transparent"+(feed ? "" : " md:hidden "+nav+"editScrim")} />
+    <div data-site-header-scrim="true" className={nav+"scrim pointer-events-none fixed inset-x-0 top-0 z-100 h-32 bg-gradient-to-b from-black via-black/85 to-transparent"+(feed ? "" : " p5-editor-scrim")} />
     <header data-site-header="true" className={"fixed top-6 right-0 left-0 z-110 flex items-center justify-between px-4 xl:px-6 "+nav+"header"}>
       <button type="button" aria-label="Listings" {...unavailable} className={phone+" focus-visible:ring-1 focus-visible:ring-mint/60 "+nav+"phoneListings"}><Listings /></button>
       <Brand feed={feed} />

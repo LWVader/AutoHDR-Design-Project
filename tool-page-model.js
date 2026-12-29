@@ -22,8 +22,8 @@
     if (a.cuts?.length) output.timeline = a.cuts.map(([startSeconds,inputIndex],i) => ({startSeconds,inputIndex,endSeconds:a.cuts[i+1]?.[0] ?? Number.MAX_SAFE_INTEGER}));
     const fallback = {id:"catalog-"+a.id, inputs:input, output};
     // Preserve a matched creator's original/result pair, never mix media from different shoots.
-    if (sample?.creator && (a.kind === "video" || !input.length || !visual(output))) return sample.creator;
     if (!input.length && a.showcasePairs?.length) return a.showcasePairs[0];
+    if (sample?.creator && (a.kind === "video" || !input.length || !visual(output))) return sample.creator;
     return fallback;
   }
   function resolve(r, search="") {
@@ -39,6 +39,12 @@
     const source = sampleRoute ? sample : catalog;
     const name = sampleRoute ? sample.name : variant?.title || catalog.title;
     let featured = sampleRoute ? sample.creator || sample.examples?.[0] : normalizeExample(catalog,variant,sample);
+    const suppliedFeatured = featured;
+    // Explicitly labeled AI-generated imagery is a display illustration only.
+    // Preserve all real paired samples in the curated gallery and honor exact feed selections.
+    if (!sampleRoute && catalog?.demoPair && catalog.variants.length === 1) {
+      featured = {id:"illustration-"+catalog.id, illustrative:true, inputs:[{src:catalog.demoPair.before,alt:"Illustrative original photo"}],output:{src:catalog.demoPair.after,alt:"Illustrative edited photo"}};
+    }
     const requested = qs.get("example");
     const selected = requested && assetById.get(requested);
     if (selected && sample && selected.toolId === sample.id) featured = selected;
@@ -59,7 +65,8 @@
         description:p.description || p.instruction || "Choose a matching input.",
         kind:p.kind || (isVideo(inputs[i])?"video":"photo"),
         multiple:collection || raw,
-        example:inputs[i] || null
+        example:inputs[i] || null,
+        rawGuide: raw && i === 0 ? kit.demoBracketGuide : null
       }));
     // The two window slots have the same creator description; make the distinction actionable.
     if (slots.length===5 && r.id.includes("five-shot")) {
@@ -83,7 +90,8 @@
         related.set("stock-"+row.asset.id,row);seenOutputs.add(output.replace(/^\.\//,""));
       }
     }
-    const curated = (catalog?.showcasePairs || []).filter(a=>a.id!==featured?.id).map(asset=>({asset,author:"Creator example"}));
+    const curated = (catalog?.showcasePairs || []).filter(a=>a.id!==featured?.id).map(asset=>({asset,author:"Catalog paired example"}));
+    if (featured?.illustrative && suppliedFeatured && visual(suppliedFeatured.output) && !curated.some(row=>row.asset.output.src===suppliedFeatured.output.src)) curated.unshift({asset:suppliedFeatured,author:"Supplied catalog example"});
     if (sample) for (const a of [sample.creator,...(sample.examples || [])]) {
       if (a && a.id !== featured?.id && !related.has(a.id) && !curated.some(x=>x.asset.id===a.id) && visual(a.output)) curated.push({asset:a,author:shootById.get(a.shootId)?.author || "Catalog example"});
     }
@@ -92,7 +100,7 @@
       if (!visual({src:ex.image}) || ex.image === featured?.output?.src) continue;
       curated.push({asset:{id:"variant-"+i,inputs:ex.rawImage?[{src:ex.rawImage,alt:"Original photo"}]:[],output:{src:ex.image,alt:name+" output"}},author:"Catalog example"});
     }
-    return {r,name,baseName:catalog?.title || sample?.name || name,description:sampleRoute?sample.description:variant?.text || catalog.summary || sample?.description || (catalog.id==="preset-midnight-in-aspen"?"Re-edit an interior with large windows, mountain views and visible sky.":"Transform a photo using the supplied preset."),creator:catalog?.creator || (featured?.shootId && shootById.get(featured.shootId)?.author) || "AutoHDR",featured,slots,collection,raw,curated,related:[...related.values()],source,output:types[r.type].output,sampleId:sampleIdValue};
+    return {r,name,baseName:catalog?.title || sample?.name || name,description:sampleRoute?sample.description:variant?.text || catalog.summary || sample?.description || (catalog.id==="preset-midnight-in-aspen"?"Re-edit an interior with large windows, mountain views and visible sky.":"Transform a photo using the supplied preset."),creator:catalog?.creator && !/^\?+$/.test(catalog.creator) ? catalog.creator : (featured?.shootId && shootById.get(featured.shootId)?.author) || "Creator not listed",featured,slots,collection,raw,curated,related:[...related.values()],source,output:types[r.type].output,sampleId:sampleIdValue};
   }
     return resolve;
   }

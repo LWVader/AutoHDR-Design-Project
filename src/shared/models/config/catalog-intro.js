@@ -1,7 +1,7 @@
 const CATALOG_INTRO = {
   models: {
-    lead: "Models trained on portfolios of",
-    accent: "the best photographers in the world"
+    lead: "Find your signature",
+    accent: "photo editing style"
   },
   photo: { lead: "Re-edit your photos", accent: "with saved model sequences" },
   video: {

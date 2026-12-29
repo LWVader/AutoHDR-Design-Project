@@ -1,0 +1,13 @@
+{
+  "pairs": {
+    "model-pure": {"before":"./assets/demo/phase-5/pure-before.webp","after":"./assets/demo/phase-5/pure-after.webp"},
+    "model-true": {"before":"./assets/demo/phase-5/true-before.webp","after":"./assets/demo/phase-5/true-after.webp"},
+    "model-luxe": {"before":"./assets/demo/phase-5/luxe-before.webp","after":"./assets/demo/phase-5/luxe-after.webp"}
+  },
+  "brackets": [
+    {"src":"./assets/demo/phase-5/bracket-dark.webp","alt":"Dark exposure preserving window details","label":"Dark · −2 EV"},
+    {"src":"./assets/demo/phase-5/bracket-middle.webp","alt":"Middle exposure showing the same living room","label":"Middle · 0 EV"},
+    {"src":"./assets/demo/phase-5/bracket-bright.webp","alt":"Bright exposure revealing interior shadows","label":"Bright · +2 EV"},
+    {"src":"./assets/demo/phase-5/bracket-result.webp","alt":"Illustrative balanced HDR composite of the room","label":"HDR example"}
+  ]
+}

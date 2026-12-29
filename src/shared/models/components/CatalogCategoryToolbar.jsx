@@ -1,44 +1,9 @@
-import { useEffect, useRef } from "react";
-import { GlassTabs } from "@/shared/components/GlassTabs";
 import { NEW_MODEL_CATEGORIES } from "../config/new-models-navigation";
-import s from "./CatalogBrowser.styles";
-import { CatalogSort } from "./CatalogSort";
-function CatalogCategoryToolbar({
-  kind,
-  category,
-  onCategory,
-  sort,
-  onSort
-}) {
-  const categoryRef = useRef(null);
-  useEffect(() => {
-    const selected = categoryRef.current?.querySelector(
-      'button[aria-pressed="true"]'
-    );
-    const strip = selected?.parentElement;
-    if (!selected || !strip) return;
-    const button = selected.getBoundingClientRect();
-    const viewport = strip.getBoundingClientRect();
-    strip.scrollBy({
-      left: (button.left + button.right - viewport.left - viewport.right) / 2,
-      behavior: "smooth"
-    });
-  }, [kind, category]);
-  return <div className={s.categoryRow} ref={categoryRef} data-sidebar-no-drag>
-      <GlassTabs
-    variant="mint"
-    className={`${s.categoryTabs} p-1 shrink`}
-    itemClassName="px-3"
-    options={NEW_MODEL_CATEGORIES[kind].map((option) => ({
-      value: option.value,
-      label: <span className={s.categoryLabel}>{option.label}</span>
-    }))}
-    value={category}
-    onChange={onCategory}
-  />
-      <CatalogSort value={sort} onChange={onSort} className={s.sortControl} />
-    </div>;
+import { CATALOG_SORT_OPTIONS } from "../config/catalog-sort";
+export function CatalogCategoryToolbar({ kind, category, onCategory, sort, onSort, query, onQuery }) {
+  return <div className="p5-toolbar" aria-label="Find a tool">
+    <label className="p5-search"><span>Search tools</span><input type="search" aria-label="Search tools by name, creator or style" placeholder="Search name, creator or style" value={query} onChange={e=>onQuery(e.target.value)} /></label>
+    <label className="p5-filter"><span>{kind === "models" ? "Creator type" : "Category"}</span><select value={category} onChange={e=>onCategory(e.target.value)}>{NEW_MODEL_CATEGORIES[kind].map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+    <label className="p5-filter"><span>Sort by</span><select value={sort} onChange={e=>onSort(e.target.value)}>{CATALOG_SORT_OPTIONS.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+  </div>;
 }
-export {
-  CatalogCategoryToolbar
-};
