@@ -36,16 +36,13 @@
   .p5-editor-scrim { height: calc(92px + env(safe-area-inset-top, 0px)); }
 }
 
-/* Keep the project information link outside the scrolling desktop destinations. */
-.kit-designer-link {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-height: 44px; flex-shrink: 0; padding-inline: 10px;
-  white-space: nowrap; font-size: 14px; font-weight: 500; color: #bac5ca;
-}
-.kit-designer-link:hover { color: #fff; }
-.kit-designer-link:focus-visible { outline: 2px solid #30d4f1; outline-offset: 2px; border-radius: 8px; }
+/* Keep the expanded mobile destinations scrollable. */
 #mobile-navigation-menu { overflow-y: auto; }
 #mobile-navigation-menu [class*="menuContents"] { height: auto; max-height: none; gap: 24px; }
 @media (min-width: 1281px) {
   [data-site-header] nav[aria-label="Site"] { max-width: calc(50vw - 104px); }
+}
+@media (min-width: 1281px) {
+  [data-site-header] nav[aria-label="Site"] ul { gap: 9px; }
+  [data-site-header] nav[aria-label="Site"] li:not(:first-child) { font-size: 14px; }
 }

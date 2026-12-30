@@ -606,13 +606,17 @@ dialog button { position: fixed; top: 16px; right: 16px; background: #111b; bord
   main:not(:has(.editor)) { padding-bottom:calc(76px + env(safe-area-inset-bottom)); }
 }
 
-/* Keep the new information destination reachable without crowding the centered mark. */
-.designer-nav-link { display:inline-flex; align-items:center; min-height:44px; padding-inline:8px; white-space:nowrap; color:#bac5ca; font-size:14px; }
-.designer-nav-link:is(:hover,[aria-current="page"]) { color:#fff; }
+/* Keep functional links reachable without crowding the centered mark. */
 @media(min-width:1194px) {
   #mainNav { min-width:0; }
   .destinations { max-width:calc(50vw - 240px); overflow-x:auto; scrollbar-width:none; }
   .destinations > * { flex-shrink:0; }
   .navActions { flex-shrink:0; }
 }
-@media(max-width:1193px) { .designer-nav-link { display:none; } }
+/* Keep each desktop destination label complete at the narrower header widths. */
+@media(min-width:1194px) {
+  .destinations { max-width:calc(50vw - 215px); gap:8px; font-size:14px; }
+}
+@media(min-width:1194px) and (max-width:1280px) {
+  .destinations > button.wide:nth-of-type(2) { display:none; }
+}

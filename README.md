@@ -39,7 +39,7 @@ Can a first-time visitor pick the right files without coaching? Is it fun to scr
 
 ## Explore the starter
 
-- The launcher and index.html open the [Models marketplace](index.html#/video-presets) with Video Presets selected. On a phone, tap “All Video Presets” to browse the individual presets.
+- The launcher and index.html open [Designer info](index.html#/designer-info) as the project home. Select **Explore marketplace** to enter the [Models marketplace](index.html#/video-presets) with Video Presets selected. On a phone, tap “All Video Presets” to browse the individual presets.
 - Open index.html#/upload for New Upload, then switch between Photo Models, Video Templates, Photo Presets and Video Presets. Choose a category or a tool to see its examples. Use Feed in the header or phone navigation to switch to the feed. Models takes you back.
 - Feed opens all 26 sample shoots at index.html#/feed/shoot. Switch categories to browse photo models, video templates, photo presets or video presets. On a phone, tap the filter icon. To work on the empty state, open index.html#/feed/empty.
 - Open a whole shoot, then an individual output. “Try on my shoot” opens the tool that produced the result. No action sends a file or starts a real job.
@@ -102,4 +102,4 @@ Every video example in data.js includes an output.timeline in seconds. Use input
 
 ### Designer info
 
-Open `index.html#/designer-info` from the desktop header, mobile menu or community navigation for the supplied stakeholder walkthrough, resume PDF and the two documented mobile Lighthouse comparisons. The scores come from the local lab runs in `PERFORMANCE-AND-LOCAL-PREVIEW.md`, not production measurements. The walkthrough is not loaded until playback is requested; the resume is a direct PDF link.
+Designer info is the default landing page. Open `index.html#/designer-info` from the desktop header, mobile menu or community navigation for the supplied stakeholder walkthrough, resume PDF and the two documented mobile Lighthouse comparisons. The scores come from the local lab runs in `PERFORMANCE-AND-LOCAL-PREVIEW.md`, not production measurements. The walkthrough is not loaded until playback is requested; the resume is a direct PDF link.

@@ -1,10 +1,14 @@
 // All views share one static entry point, including in a downloaded kit.
 (() => {
-  // Direct opens of the extracted kit should match the guided preview.
-  if (!location.hash && !location.search) history.replaceState(null, "", "#/video-presets");
+  // Designer info is the project home; keep explicit tool/feed deep links and query parameters.
+  if (!location.hash || location.hash === "#/") {
+    const landing = new URL(location.href);
+    landing.hash = "#/designer-info";
+    history.replaceState(history.state, "", landing);
+  }
   function view() {
     const hash = location.hash.split("?")[0];
-    if (hash === "#/designer-info") return "designer";
+    if (!hash || hash === "#/" || hash === "#/designer-info") return "designer";
     if (/^#\/create-tool(?:\?|\/|$)/.test(location.hash)) return "creator";
     if (hash === "#/feed/examples" || /^#\/(photo|video)-presets\/example-/.test(hash)) return "community";
     if (/^#\/feed(?:\/|$)/.test(hash)) return "feed";

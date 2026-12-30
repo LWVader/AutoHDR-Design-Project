@@ -27,13 +27,12 @@
     </article>`;
   app.innerHTML = `
     <div class="p1-page designer-page">
-      <a class="p1-back" href="./index.html#/video-presets">
-        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m12.5 5-5 5 5 5M7.5 10H17"/></svg>
-        Back to marketplace
-      </a>
       <header class="designer-heading">
-        <h1>Designer info</h1>
-        <p class="p1-description">Project walkthrough, measured performance and resume.</p>
+        <div><h1>Designer info</h1>
+        <p class="p1-description">Project walkthrough, measured performance and resume.</p></div>
+        <a class="p1-primary designer-enter" href="./index.html#/video-presets">
+          Explore marketplace <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m8 5 5 5-5 5M3 10h10"/></svg>
+        </a>
       </header>
       <div class="designer-overview">
         <section class="designer-panel designer-walkthrough" aria-labelledby="walkthrough-title">

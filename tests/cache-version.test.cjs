@@ -7,16 +7,16 @@ const root = path.resolve(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const loader = fs.readFileSync(path.join(root, "start.js"), "utf8");
 const version = html.match(/start\.js\?v=([0-9a-f]{16})/)?.[1];
-function resourcesFor(hash, release = version) {
+function resourcesFor(hash, release = version, search = "") {
   const files = [];
-  const location = { hash, search: "", href: "https://example.test/index.html" + hash };
+  const location = { hash, search, href: "https://example.test/index.html" + search + hash };
   const template = { content: {}, remove() {} };
   const document = {
     currentScript: { src: "https://example.test/start.js" + (release ? "?v=" + release : "") },
     getElementById: () => template, body: { append() {} },
     head: { append(el) { files.push(el.src || el.href); } }, createElement: () => ({})
   };
-  vm.runInNewContext(loader, { location, document, window: { addEventListener() {} }, URL, history: { replaceState() {} } });
+  vm.runInNewContext(loader, { location, document, window: { addEventListener() {} }, URL, history: { replaceState(_, __, url) { const next = new URL(url, location.href); Object.assign(location, { href: next.href, hash: next.hash, search: next.search }); } } });
   return files;
 }
 test("bootstrap, marketplace, tool and feed resources use one deployment cache version", () => {
@@ -41,11 +41,11 @@ test("bootstrap, marketplace, tool and feed resources use one deployment cache v
   assert.ok(resourcesFor("#/photo-presets", "").includes("editor.js"), "unversioned legacy/offline launch still works");
 });
 
-test("default Video Presets LCP preload uses the same optimized arrival poster as its catalog card",()=>{
+test("explicit Video Presets LCP preload uses the same optimized arrival poster as its catalog card",()=>{
   const thumbs=JSON.parse(fs.readFileSync(path.join(root,"src/card-thumbs.json"),"utf8"));
   const preload=html.match(/<script>([\s\S]*?)<\/script>/)[1];
   const links=[];
-  vm.runInNewContext(preload,{location:{hash:""},URLSearchParams,document:{createElement:()=>({}),head:{append(el){links.push(el);}}}});
+  vm.runInNewContext(preload,{location:{hash:"#/video-presets"},URLSearchParams,document:{createElement:()=>({}),head:{append(el){links.push(el);}}}});
   const image=links.find(el=>el.as==="image");
   assert.equal(image.href,thumbs.after["./assets/presets/arrival-poster.jpg"]);
   assert.equal(image.fetchPriority,"high");
@@ -98,4 +98,21 @@ test("Designer info is an isolated route with matching public navigation and int
   assert.equal(fs.readFileSync(path.join(root, "assets/designer/designer-resume.pdf")).toString("ascii", 0, 5), "%PDF-");
   assert.equal(fs.readFileSync(path.join(root, "assets/designer/walkthrough-poster.webp")).toString("ascii", 8, 12), "WEBP");
   assert.ok(!resourcesFor("#/video-presets").some(file => file.includes("designer-info")));
+});
+
+test("root and tracking-only root load Designer info, preserving explicit deep links and route-specific preloads", () => {
+  const expected = resourcesFor("#/designer-info");
+  assert.deepEqual(resourcesFor(""), expected);
+  assert.deepEqual(resourcesFor("", version, "?utm_source=chatgpt.com"), expected);
+  assert.deepEqual(resourcesFor("#/", version, "?utm_source=chatgpt.com"), expected);
+  assert.deepEqual(resourcesFor("#/designer-info", version, "?utm_source=chatgpt.com"), expected);
+  assert.deepEqual(resourcesFor("#/video-presets", version, "?utm_source=chatgpt.com"), resourcesFor("#/video-presets"));
+  assert.ok(resourcesFor("#/feed/shoot", version, "?utm_source=chatgpt.com").includes("feed-page.js?v="+version));
+  const preload = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const links=[];
+  vm.runInNewContext(preload,{location:{hash:""},URLSearchParams,document:{createElement:()=>({}),head:{append(el){links.push(el);}}}});
+  assert.ok(links.some(el=>el.href==="designer-info.js?v="+version));
+  assert.ok(links.some(el=>el.href==="./assets/designer/walkthrough-poster.webp"&&el.fetchPriority==="high"));
+  assert.ok(!links.some(el=>el.href.startsWith("editor")));
+  assert.ok(!links.some(el=>el.href.endsWith(".mp4")));
 });
