@@ -68,6 +68,8 @@ function CatalogIntegrationLinks({ kind }) {
               <TraceBorder className={s.hoverTrace} />
               <Image
     src={VIDEO_PRESET_PLUGIN.icon}
+    loading="lazy"
+    decoding="async"
     alt={VIDEO_PRESET_PLUGIN.label}
     width={24}
     height={24}

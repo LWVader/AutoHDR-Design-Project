@@ -19,7 +19,7 @@ const CATALOG_BREAKDOWNS = {
 };
 const VIDEO_PRESET_PLUGIN = {
   label: "Use in FCP",
-  icon: "./chrome/final-cut-pro.png"
+  icon: "./chrome/final-cut-pro-188b83d105e3671d.webp"
 };
 const CATALOG_CATEGORY_TITLES = {
   models: "Photo Models",

@@ -40,3 +40,41 @@ test("bootstrap, marketplace, tool and feed resources use one deployment cache v
   assert.notDeepEqual(resourcesFor("#/photo-presets", "0000000000000000"), resourcesFor("#/photo-presets"));
   assert.ok(resourcesFor("#/photo-presets", "").includes("editor.js"), "unversioned legacy/offline launch still works");
 });
+
+test("default Video Presets LCP preload uses the same optimized arrival poster as its catalog card",()=>{
+  const thumbs=JSON.parse(fs.readFileSync(path.join(root,"src/card-thumbs.json"),"utf8"));
+  const preload=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const links=[];
+  vm.runInNewContext(preload,{location:{hash:""},URLSearchParams,document:{createElement:()=>({}),head:{append(el){links.push(el);}}}});
+  const image=links.find(el=>el.as==="image");
+  assert.equal(image.href,thumbs.after["./assets/presets/arrival-poster.jpg"]);
+  assert.equal(image.fetchPriority,"high");
+  assert.equal(image.rel,"preload");
+});
+
+test("fingerprinted branding assets preserve original files and use much smaller public renditions",async()=>{
+  const crypto=require("node:crypto");
+  const chrome=fs.readFileSync(path.join(root,"src/chrome.jsx"),"utf8");
+  const integration=fs.readFileSync(path.join(root,"src/shared/models/config/catalog-intro.js"),"utf8");
+  const feed=fs.readFileSync(path.join(root,"feed-page.js"),"utf8");
+  const logo=chrome.match(/brand\/autohdr-[0-9a-f]{16}\.webp/)[0];
+  const icon=integration.match(/chrome\/final-cut-pro-[0-9a-f]{16}\.webp/)[0];
+  const favicon=html.match(/brand\/favicon-[0-9a-f]{16}\.png/)[0];
+  for(const [original,optimized] of [["brand/autohdr.svg",logo],["chrome/final-cut-pro.png",icon],["brand/autohdr.svg",favicon]]){
+    const bytes=fs.readFileSync(path.join(root,optimized));
+    assert.equal(crypto.createHash("sha256").update(bytes).digest("hex").slice(0,16),optimized.match(/-([0-9a-f]{16})\./)[1]);
+    assert.ok(bytes.length<fs.statSync(path.join(root,original)).size*.1,optimized);
+  }
+  assert.ok(feed.includes(logo));assert.ok(html.includes(logo));assert.ok(html.includes(favicon));
+  const listeners={};
+  const self={registration:{scope:"https://example.test/project/"},addEventListener:(type,cb)=>{listeners[type]=cb;}};
+  vm.runInNewContext(fs.readFileSync(path.join(root,"cache-worker.js"),"utf8"),{URL,self,caches:{open:async()=>({match:async()=>({ok:true})})}});
+  async function handled(file,destination="image"){
+    let result;
+    listeners.fetch({request:{method:"GET",url:new URL(file,self.registration.scope).href,headers:{has:()=>false},destination},respondWith(p){result=p;}});
+    if(result)await result;
+    return Boolean(result);
+  }
+  for(const file of [logo,icon,favicon])assert.equal(await handled(file),true);
+  for(const file of ["brand/autohdr.svg","chrome/final-cut-pro.png","private-user-photo.webp","https://other.test/"+logo,"index.html"])assert.equal(await handled(file),false);
+});
