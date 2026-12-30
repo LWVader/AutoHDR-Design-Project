@@ -4,6 +4,7 @@
   if (!location.hash && !location.search) history.replaceState(null, "", "#/video-presets");
   function view() {
     const hash = location.hash.split("?")[0];
+    if (hash === "#/designer-info") return "designer";
     if (/^#\/create-tool(?:\?|\/|$)/.test(location.hash)) return "creator";
     if (hash === "#/feed/examples" || /^#\/(photo|video)-presets\/example-/.test(hash)) return "community";
     if (/^#\/feed(?:\/|$)/.test(hash)) return "feed";
@@ -41,13 +42,13 @@
     if (view() !== current) location.reload();
   });
   const template = document.getElementById("sample");
-  if (current === "sample" || current === "creator" || current === "feed") {
+  if (current === "sample" || current === "creator" || current === "feed" || current === "designer") {
     document.body.className = "";
     document.body.append(template.content);
   }
   template.remove();
   window.KIT = {};
-  const styles = current === "feed" ? ["styles.css", "feed-page.css", "growth.css"] : current === "creator" ? ["styles.css", "tool-page.css", "creator.css"] : current === "sample" ? ["styles.css", "tool-page.css"] : ["editor-base.css", current + ".css"];
+  const styles = current === "designer" ? ["styles.css", "tool-page.css", "designer-info.css"] : current === "feed" ? ["styles.css", "feed-page.css", "growth.css"] : current === "creator" ? ["styles.css", "tool-page.css", "creator.css"] : current === "sample" ? ["styles.css", "tool-page.css"] : ["editor-base.css", current + ".css"];
   for (const file of styles) {
     const link = document.createElement("link");
     link.rel = "stylesheet";
@@ -55,6 +56,7 @@
     document.head.append(link);
   }
   const scripts = current === "editor" ? ["editor.js"] :
+    current === "designer" ? ["designer-info.js"] :
     current === "feed" ? ["data.js", "examples.js", "tool-catalog.js", "tool-page-view.js", "creator-model.js", "tool-page-model.js", "feed-fixtures.js", "feed-model.js", "growth-model.js", "share-card.js", "feed-page.js"] :
     current === "sample" || current === "creator" ? ["data.js", "examples.js", "tool-catalog.js", "tool-page-view.js", "creator-model.js", "local-processing.js", ...(current === "sample" ? ["feed-fixtures.js", "tool-page-model.js", "growth-model.js"] : []), current === "creator" ? "creator.js" : "app.js"] : ["data.js", "examples.js", "community.js"];
   for (const file of scripts) {

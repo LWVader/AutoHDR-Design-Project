@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'sha256-07hXDT7VHXOo8QJGieQoMuvoWL9eEoU/og/DSED5KLU='; worker-src 'self'; style-src 'self' file: 'unsafe-inline'; font-src 'self' file:; img-src 'self' file: data: blob:; media-src 'self' file: data: blob: https://autohdr-bounty-demo.vercel.app/interviews/; form-action 'none'; base-uri 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'sha256-jzVeE0UJhz52jiEzbZpJ46U5v28kGdMBxjA2lWDC/ig='; worker-src 'self'; style-src 'self' file: 'unsafe-inline'; font-src 'self' file:; img-src 'self' file: data: blob:; media-src 'self' file: data: blob: https://autohdr-bounty-demo.vercel.app/interviews/; form-action 'none'; base-uri 'none'">
   <title>AutoHDR | Edit</title>
   <link rel="icon" href="brand/favicon-fabac8bf25a935ba.png" type="image/png">
   <!-- boot-preloads:start -->
@@ -39,13 +39,13 @@
 const tab=route||"video-presets",map={"photo-models":"./assets/card-thumbs/4b5cf58e0dc94519.webp","photo-presets":"./assets/card-thumbs/4e6b0dfaae202ad2.webp","video-presets":"./assets/card-thumbs/cc4b75fad27a9947.webp","video-templates":"./assets/photos/film-sunrise-autumn.webp"};
 if(!Object.hasOwn(map,tab)&&tab!=="upload")return;
 const link=(href,as)=>{const e=document.createElement("link");e.rel="preload";e.as=as;e.href=href;if(as==="image")e.fetchPriority="high";document.head.append(e);};
-for(const file of ["editor-base.css","editor.css"])link(file+"?v=b5c551b3715f3b28","style");
-link("editor.js?v=b5c551b3715f3b28","script");
+for(const file of ["editor-base.css","editor.css"])link(file+"?v=25e9f7abd162267f","style");
+link("editor.js?v=25e9f7abd162267f","script");
 if(map[tab]&&!p.get("q")&&(!p.get("category")||p.get("category")==="all")&&(!p.get("sort")||p.get("sort")==="featured"))link(map[tab],"image");
 })();</script>
   <!-- boot-preloads:end -->
-  <script src="demo-hint.js?v=b5c551b3715f3b28" defer></script>
-  <script src="start.js?v=b5c551b3715f3b28" defer></script>
+  <script src="demo-hint.js?v=25e9f7abd162267f" defer></script>
+  <script src="start.js?v=25e9f7abd162267f" defer></script>
 </head>
 <body class="relative flex min-h-full flex-col">
   <div id="demo-hint" role="tooltip" hidden>Disabled for demo UI</div>
@@ -62,12 +62,13 @@ if(map[tab]&&!p.get("q")&&(!p.get("category")||p.get("category")==="all")&&(!p.g
     </button>
     <nav id="mainNav" aria-label="Main">
       <div class="destinations">
+        <a href="#/photo-models" data-section="models">Models</a>
+        <a class="wide" href="./index.html#/feed/shoot" data-section="feed">Feed</a>
         <button aria-disabled="true" class="wide">Contact</button>
         <button aria-disabled="true" class="wide">Automations</button>
         <button aria-disabled="true" class="wide">Pricing</button>
         <button aria-disabled="true">API</button>
-        <a class="wide" href="./index.html#/feed/shoot" data-section="feed">Feed</a>
-        <a href="#/photo-models" data-section="models">Models</a>
+        <a class="compact" href="./index.html#/designer-info" data-section="designer">Designer info</a>
         <button aria-disabled="true" class="compact">Listings</button>
         <button aria-disabled="true" class="compact">Pricing</button>
         <button aria-disabled="true" class="compact">Knowledge</button>
@@ -75,7 +76,7 @@ if(map[tab]&&!p.get("q")&&(!p.get("category")||p.get("category")==="all")&&(!p.g
         <button aria-disabled="true" class="compact">Support</button>
         <a class="compact" href="./index.html#/feed/shoot" data-section="feed">Live Feed</a>
       </div>
-      <div class="navActions"><button aria-disabled="true" class="navGlass rim">Book a Demo</button><button aria-disabled="true">Sign In</button></div>
+      <div class="navActions"><a class="designer-nav-link" href="./index.html#/designer-info" data-section="designer">Designer info</a><button aria-disabled="true" class="navGlass rim">Book a Demo</button><button aria-disabled="true">Sign In</button></div>
     </nav>
   </header>
   <nav class="phoneDock" aria-label="Phone navigation">

@@ -197,3 +197,9 @@
 @media(max-width:767px) and (max-height:550px){
   .p3-scroll .p3-card{height:480px;min-height:480px;}
 }
+
+/* A second header row on compact phones keeps all four destinations tappable. */
+@media(max-width:399px) {
+  .p3-header-inner { flex-wrap:wrap; gap:0; }
+  .p3-mainnav { width:100%; justify-content:space-between; gap:4px; }
+}
