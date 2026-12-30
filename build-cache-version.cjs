@@ -31,9 +31,15 @@ const firstCards={
 };
 for(const key of Object.keys(firstCards))firstCards[key]=thumbs.after[firstCards[key]]||firstCards[key];
 const preload=`(()=>{const [route,q]=location.hash.slice(2).split("?"),p=new URLSearchParams(q||"");
-const tab=route||"video-presets",map=${JSON.stringify(firstCards)};
-if(!Object.hasOwn(map,tab)&&tab!=="upload")return;
+const tab=route||"designer-info",map=${JSON.stringify(firstCards)};
 const link=(href,as)=>{const e=document.createElement("link");e.rel="preload";e.as=as;e.href=href;if(as==="image")e.fetchPriority="high";document.head.append(e);};
+if(tab==="designer-info"){
+for(const file of ["styles.css","tool-page.css","designer-info.css"])link(file+"?v=${version}","style");
+link("designer-info.js?v=${version}","script");
+link("./assets/designer/walkthrough-poster.webp","image");
+return;
+}
+if(!Object.hasOwn(map,tab)&&tab!=="upload")return;
 for(const file of ["editor-base.css","editor.css"])link(file+"?v=${version}","style");
 link("editor.js?v=${version}","script");
 if(map[tab]&&!p.get("q")&&(!p.get("category")||p.get("category")==="all")&&(!p.get("sort")||p.get("sort")==="featured"))link(map[tab],"image");

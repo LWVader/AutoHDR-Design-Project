@@ -9,8 +9,8 @@ const base = "inline-flex items-center justify-center whitespace-nowrap [transit
 const phone = [base, "gap-3", glass, "size-9 shrink-0 rounded-10 grad-white-5 md:size-10 grad-spin glass-shadow-7 outline -outline-offset-1 outline-white/12 backdrop-blur-sm", nav+"phoneControl"].join(" ");
 const dark = base+" rounded-4xl grad-spin grad-border bg-white/4 text-white grad-white-1 before:p-0.5 before:opacity-20 hover:bg-white/12";
 const unavailable = { "aria-disabled": true, tabIndex: 0 };
-const desktopLinks = ["Models", "Feed", "Contact", "Automations", "Pricing", "API"];
-const menuLinks = ["API", "Models", "Designer info", "Listings", "Pricing", "Knowledge", "Contact", "Support", "Live Feed"];
+const desktopLinks = ["Designer info", "Models", "Feed", "Contact", "Automations", "Pricing", "API"];
+const menuLinks = ["Designer info", "Models", "API", "Listings", "Pricing", "Knowledge", "Contact", "Support", "Live Feed"];
 
 function Listings() {
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinejoin="round" className="size-6 shrink-0 text-mint drop-shadow-[0_0_6px_rgba(48,212,241,0.55)]">
@@ -58,7 +58,6 @@ function Destinations({mobile, onChoose, feed}) {
 function AccountButtons({mobile}) {
   const size = mobile ? " h-13 px-6 py-2 body-text-18-24" : " px-6 py-2 h-11 body-text-14-20 tracking-2";
   return <div className={mobile ? "flex flex-col gap-3" : "hidden gap-2 xl:flex"}>
-    {!mobile && <a className="kit-designer-link" href="./index.html#/designer-info">Designer info</a>}
     <button type="button" {...unavailable} className={dark+" gap-3"+size}>Book a Demo</button>
     <button type="button" {...unavailable} className={base+" gap-3 rounded-4xl relative border-white/8 bg-white text-black transition duration-300 hover:text-mint"+size}>Sign In</button>
   </div>;

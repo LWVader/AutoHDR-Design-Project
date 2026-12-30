@@ -10,7 +10,7 @@ const types = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8", ".woff2": "font/woff2", ".svg": "image/svg+xml",
   ".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".avif": "image/avif",
-  ".mp4": "video/mp4", ".mp3": "audio/mpeg", ".wav": "audio/wav",
+  ".pdf": "application/pdf", ".mp4": "video/mp4", ".mp3": "audio/mpeg", ".wav": "audio/wav",
 };
 
 // Support browser seeking in the sample movies.
@@ -78,12 +78,14 @@ function openBrowser(url) {
 const brief = readFileSync(join(__dirname, "BRIEF.md"), "utf8");
 server.listen(0, origin.hostname, () => {
   origin.port = String(server.address().port);
+  const home = new URL("index.html#/designer-info", origin).href;
   const marketplace = new URL("index.html#/video-presets", origin).href;
   const post = "media/autohdr-instagram.mp4";
+  console.log("Designer info · Project home    " + home);
   console.log("Models · Video Presets  " + marketplace);
   console.log("Example · Five Shot Sunlit Architecture Montage  " + new URL("#/video-presets/clip-five-shot-sunlit-architecture-montage", marketplace).href);
   console.log("Live feed       " + new URL("#/feed/shoot", origin).href);
   console.log("Keep this terminal open. Press Ctrl+C to stop.\n");
   console.log(brief.replaceAll(post, new URL(post, origin).href));
-  if (!process.argv.includes("--no-open")) openBrowser(marketplace);
+  if (!process.argv.includes("--no-open")) openBrowser(home);
 });
