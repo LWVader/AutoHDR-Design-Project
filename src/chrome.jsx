@@ -24,7 +24,7 @@ function Brand({desktop, feed}) {
   return <div className={"flex shrink-0 items-center gap-1.5 " + (desktop ? "max-xl:hidden" : "mr-6 min-w-0 xl:hidden "+nav+"phoneLogo")}>
     <Mark {...(feed ? { href: "#/upload" } : { type: "button", ...unavailable })} className="flex shrink-0 items-center gap-1.5 select-none">
       <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden">
-        <img alt="" width="36" height="36" src="./brand/autohdr.svg" />
+        <img alt="" width="36" height="36" src="./brand/autohdr-8f1d0d8a1e60eebc.webp" />
       </span>
       <p className="body-text-16-20 font-medium">AutoHDR</p>
     </Mark>

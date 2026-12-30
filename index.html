@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'sha256-j4wo8+63FnB3a+D43WRqotQkYwDtsVQUedO9nxM34Hg='; worker-src 'self'; style-src 'self' file: 'unsafe-inline'; font-src 'self' file:; img-src 'self' file: data: blob:; media-src 'self' file: data: blob: https://autohdr-bounty-demo.vercel.app/interviews/; form-action 'none'; base-uri 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'sha256-07hXDT7VHXOo8QJGieQoMuvoWL9eEoU/og/DSED5KLU='; worker-src 'self'; style-src 'self' file: 'unsafe-inline'; font-src 'self' file:; img-src 'self' file: data: blob:; media-src 'self' file: data: blob: https://autohdr-bounty-demo.vercel.app/interviews/; form-action 'none'; base-uri 'none'">
   <title>AutoHDR | Edit</title>
-  <link rel="icon" href="brand/autohdr.svg" type="image/svg+xml">
+  <link rel="icon" href="brand/favicon-fabac8bf25a935ba.png" type="image/png">
   <!-- boot-preloads:start -->
   <style>[aria-disabled="true"] {
   cursor: not-allowed;
@@ -39,13 +39,13 @@
 const tab=route||"video-presets",map={"photo-models":"./assets/card-thumbs/4b5cf58e0dc94519.webp","photo-presets":"./assets/card-thumbs/4e6b0dfaae202ad2.webp","video-presets":"./assets/card-thumbs/cc4b75fad27a9947.webp","video-templates":"./assets/photos/film-sunrise-autumn.webp"};
 if(!Object.hasOwn(map,tab)&&tab!=="upload")return;
 const link=(href,as)=>{const e=document.createElement("link");e.rel="preload";e.as=as;e.href=href;if(as==="image")e.fetchPriority="high";document.head.append(e);};
-for(const file of ["editor-base.css","editor.css"])link(file+"?v=9f3963dac98010b0","style");
-link("editor.js?v=9f3963dac98010b0","script");
+for(const file of ["editor-base.css","editor.css"])link(file+"?v=b5c551b3715f3b28","style");
+link("editor.js?v=b5c551b3715f3b28","script");
 if(map[tab]&&!p.get("q")&&(!p.get("category")||p.get("category")==="all")&&(!p.get("sort")||p.get("sort")==="featured"))link(map[tab],"image");
 })();</script>
   <!-- boot-preloads:end -->
-  <script src="demo-hint.js?v=9f3963dac98010b0" defer></script>
-  <script src="start.js?v=9f3963dac98010b0" defer></script>
+  <script src="demo-hint.js?v=b5c551b3715f3b28" defer></script>
+  <script src="start.js?v=b5c551b3715f3b28" defer></script>
 </head>
 <body class="relative flex min-h-full flex-col">
   <div id="demo-hint" role="tooltip" hidden>Disabled for demo UI</div>
@@ -56,7 +56,7 @@ if(map[tab]&&!p.get("q")&&(!p.get("category")||p.get("category")==="all")&&(!p.g
     <button class="listingBtn navGlass rim" aria-disabled="true" aria-label="Listings">
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"><path d="M2 9 12 5.2 22 9" stroke-linecap="round"/><path d="M4.4 11.8h8.8M4.4 15h14.2M4.4 18.2h9.1"/></svg><span>Listings</span>
     </button>
-    <button class="brand" aria-disabled="true"><img src="brand/autohdr.svg" width="36" height="36" alt="">AutoHDR</button>
+    <button class="brand" aria-disabled="true"><img src="brand/autohdr-8f1d0d8a1e60eebc.webp" width="36" height="36" alt="">AutoHDR</button>
     <button class="menuBtn navGlass rim" aria-label="Open menu" aria-expanded="false" aria-controls="mainNav">
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round"><path d="M18 14.5H11M18 9H6"/><path d="M8 8l8 8M16 8l-8 8"/></svg>
     </button>

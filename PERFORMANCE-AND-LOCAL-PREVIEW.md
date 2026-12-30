@@ -38,3 +38,21 @@ These are single lab runs; outcomes vary by device, host, network and selected t
 - The static demo has no AI inference API, billing, accounts, storage, public moderation or actual model training. For actual prompt-following AI processing, add an authenticated server-side inference endpoint using an approved provider and a secure secret store; do not put any API key in static JavaScript.
 
 No live deployment was performed. Review the pull request and merge it to trigger the established GitHub Pages workflow.
+
+## Video Presets mobile follow-up
+
+The reported production audit used the older `45c8f3dc18a7d9f6` release. PR #8 had been merged at 20:57:48 UTC, but its Pages build was still queued at verification. A cache-busted request to the public Pages origin also returned the old release. The production report therefore cannot verify the PR #8 changes.
+
+Reproduced the default marketplace route on a local static HTTP server with mobile Lighthouse. The PR #8 build already used a preloaded, high-priority arrival-poster WebP and compressed input insets, passed render-blocking, LCP discovery, forced reflow, and dependency-chain insights, and left a 49 KiB estimated image-delivery opportunity (Final Cut Pro's 240×240 PNG). This follow-up uses a 96×96 compressed WebP for that 24 CSS-pixel icon and lazy-loads it. It also renders the supplied AutoHDR SVG (which embeds a large raster) at a 144×144 lossless WebP plus a 64×64 PNG favicon, with the original source artwork retained. Public fingerprinted logo/icon files are included in the existing limited repeat-visit cache.
+
+| Mobile lab metric, default Video Presets | PR #8 local | Follow-up local |
+| --- | ---: | ---: |
+| Performance | 76 | 83 |
+| LCP | 1.3 s | 1.3 s |
+| Total blocking time | 990 ms | 710 ms |
+| Transferred bytes (local HTTP) | 1,367 KiB | 1,153 KiB |
+| Estimated image delivery savings remaining | 49 KiB | 0 KiB |
+| Render blocking / forced reflow / LCP discovery / dependency tree | Passed | Passed |
+| Cold HTTP cache-lifetime opportunity | 1,362 KiB | 1,147 KiB |
+
+Single local lab runs, not production results; performance scores and blocking times vary. The local static server does not use the same response compression or cache policies as Pages. GitHub Pages' observed 10-minute HTTP TTL is controlled by the host, not the site's JS or HTML. The service worker helps on controlled repeat visits but cannot remove the cold HTTP cache warning; use a configurable CDN/static host for long-lived immutable asset headers while keeping HTML revalidated. No additional preconnects are warranted for the same-origin critical resources. 31 automated tests pass.
