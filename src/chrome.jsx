@@ -99,11 +99,13 @@ function RisingStars() {
         ctx.arc(p.x, p.y, p.radius, 0, 2*Math.PI);
         ctx.fill();
       }
-      if (!reduced.matches) frame = requestAnimationFrame(draw);
+      if (!reduced.matches && !document.hidden) frame = requestAnimationFrame(draw);
     }
-    function resize() {
+    function resize(entries) {
       cancelAnimationFrame(frame);
-      ({width,height} = canvas.getBoundingClientRect());
+      const rect=entries?.[0]?.contentRect;
+      if(rect){width=rect.width;height=rect.height;}
+      else if(!width||!height)return;
       const scale = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = width*scale;
       canvas.height = height*scale;
@@ -117,9 +119,11 @@ function RisingStars() {
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
     reduced.addEventListener("change", resize);
+    document.addEventListener("visibilitychange",resize);
     return () => {
       cancelAnimationFrame(frame);
       reduced.removeEventListener("change", resize);
+      document.removeEventListener("visibilitychange",resize);
       observer.disconnect();
     };
   }, []);

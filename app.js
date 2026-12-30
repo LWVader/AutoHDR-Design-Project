@@ -1,5 +1,5 @@
 // Shared detail view for marketplace tools and feed Recreate links.
-// Everything stays in the browser; generated results are existing demo media.
+// Everything stays in the browser; uploaded inputs produce private local previews.
 (() => {
   "use strict";
   const app = document.getElementById("app");
@@ -10,7 +10,10 @@
   const {types,kindType,escape,isVideo,local,visual,slug,sampleId,icon,media,binaryHouse,slotGuide,hero}=window.AutoHDRToolView;
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   let current, state, videoCleanup = () => {}, timer, routeKey;
-  let operation = 0;
+  let operation = 0, processorAbort;
+  const customInputs=()=>state?.files?.flat().some(f=>f.objectUrl);
+  function disposeResult(){if(state?.result?.objectUrl)URL.revokeObjectURL(state.result.src);if(state)state.result=null;}
+  function stopProcessing(){processorAbort?.abort();processorAbort=null;disposeResult();}
 
   function route() {
     const [path, query] = location.hash.slice(2).split("?");
@@ -27,6 +30,7 @@
   function fileName(item) {return item.name || item.alt || "Sample photo";}
   function initialState() {return {files:current.slots.map(()=>[]),errors:current.slots.map(()=>""),pending:new Set(),stage:"upload",message:"",published:false};}
   function clearFiles() {
+    stopProcessing();
     state?.files.flat().forEach(f=>{if(f.objectUrl) URL.revokeObjectURL(f.src);});
   }
   function scrollToSection(id) {
@@ -90,13 +94,16 @@
     const ready=state.files.filter(f=>f.length).length;
     const progress=ready+"/"+current.slots.length+" ready";
     if (state.stage==="loading") {
-      box.innerHTML='<div class="p1-state" role="status"><div class="p1-spinner"></div><h2>Generating demo result</h2><p>Preparing the demo example. Your photos stay on this device.</p><button class="p1-secondary" data-action="cancel">Cancel</button></div>';
+      box.innerHTML='<div class="p1-state" role="status"><div class="p1-spinner"></div><h2>Generating demo result</h2><p>'+(customInputs()?"Processing your media on this device. Video previews can take several seconds.":"Preparing the supplied example. Your photos stay on this device.")+' </p><button class="p1-secondary" data-action="cancel">Cancel</button></div>';
+     } else if (state.stage==="result" && state.result?.objectUrl) {
+      const output=state.result;
+      box.innerHTML='<div class="p1-state p1-result"><div class="p1-section-heading"><h2 tabindex="-1" id="p1-result-title">Your local result</h2><span class="p1-demo">Local preview</span></div><p class="p1-muted">'+escape(output.label)+' · Browser processing, not AutoHDR AI. '+escape(output.note||"")+'</p><div class="p1-result-media">'+(isVideo(output)?media(output,{eager:true}):window.AutoHDRToolView.compare({inputs:[state.files[0][0]],output}))+'</div><a class="p1-primary" download="'+escape(output.name)+'" href="'+escape(output.src)+'">'+icon("download")+' Download result</a><button class="p1-secondary" data-action="share-local">'+icon("share")+' Share file</button><div id="p1-publish"></div><p role="status" class="p1-status">'+escape(state.message)+'</p><p class="p1-muted">Private result: not posted to the public feed or rankings.</p><button class="p1-textlink" data-action="edit">Edit inputs</button></div>';
     } else if (state.stage==="result") {
       box.innerHTML='<div class="p1-state p1-result"><div class="p1-section-heading"><h2 tabindex="-1" id="p1-result-title">Your demo result</h2><span class="p1-demo">Demo</span></div><p class="p1-muted">This is a demo example, not an AI edit of your upload.</p><div class="p1-result-media">'+media(current.featured?.output,{zoom:true,eager:true})+'</div><a class="p1-primary" download href="'+escape(current.featured.output.src)+'">'+icon("download")+' Download example</a><div class="p1-result-actions"><button class="p1-secondary" data-action="publish">'+(state.published?"Publication saved locally":"Publish demo")+'</button><button class="p1-secondary" data-action="share">'+icon("share")+' Share result</button></div><div id="p1-publish"></div><p role="status" class="p1-status">'+escape(state.message)+'</p>'+(state.published?'<a class="p1-textlink" href="./index.html#/feed/shoot?local=1">View local feed '+icon("arrow")+'</a><a class="p1-textlink" href="./index.html#/feed/creator/local-you">Your creator profile '+icon("arrow")+'</a>':'')+'<button class="p1-textlink" data-action="edit">Edit inputs</button></div>';
     } else if (state.stage==="review") {
-      box.innerHTML='<div class="p1-state"><h2 id="p1-review-title" tabindex="-1">Check your inputs</h2><p class="p1-muted">Confirm each image matches the creator’s guidance. This demo checks file types, not photo content.</p><div class="p1-review-list">'+current.slots.map((s,i)=>'<div><div class="p1-review-thumbnail">'+(state.files[i][0]?.src && !isVideo(state.files[i][0])?media(state.files[i][0]):'<span>'+icon("check")+'</span>')+'</div><div><strong>'+escape(s.name)+'</strong><p>'+escape(state.files[i].length>1?state.files[i].length+" files":fileName(state.files[i][0]))+'</p><small>'+escape(s.guidance || s.description)+'</small></div></div>').join("")+'</div><label class="p1-confirm"><input type="checkbox" id="p1-confirm"> My inputs match these requirements.</label><button class="p1-primary" data-action="generate" disabled>Generate demo '+icon("arrow")+'</button><button class="p1-textlink" data-action="edit">Change inputs</button><p class="p1-status" role="status">'+escape(state.message)+'</p></div>';
+      box.innerHTML='<div class="p1-state"><h2 id="p1-review-title" tabindex="-1">Check your inputs</h2><p class="p1-muted">Confirm each image matches the creator’s guidance. This demo checks file types, not photo content.</p><div class="p1-review-list">'+current.slots.map((s,i)=>'<div><div class="p1-review-thumbnail">'+(state.files[i][0]?.src && !isVideo(state.files[i][0])?media(state.files[i][0]):'<span>'+icon("check")+'</span>')+'</div><div><strong>'+escape(s.name)+'</strong><p>'+escape(state.files[i].length>1?state.files[i].length+" files":fileName(state.files[i][0]))+'</p><small>'+escape(s.guidance || s.description)+'</small></div></div>').join("")+'</div><label class="p1-confirm"><input type="checkbox" id="p1-confirm"> My inputs match these requirements.</label><button class="p1-primary" data-action="generate" disabled>'+(customInputs()?"Run local preview":"Generate demo")+' '+icon("arrow")+'</button><button class="p1-textlink" data-action="edit">Change inputs</button><p class="p1-status" role="status">'+escape(state.message)+'</p></div>';
     } else {
-      box.innerHTML='<div class="p1-section-heading"><div><h2>What to upload</h2><p>'+escape(progress)+'</p></div><span class="p1-demo">Demo</span></div><div class="p1-progress" role="progressbar" aria-label="Inputs ready" aria-valuemin="0" aria-valuemax="'+current.slots.length+'" aria-valuenow="'+ready+'"><span style="width:'+(ready/current.slots.length*100)+'%"></span></div><p class="p1-muted">'+(current.collection?"Select photos from the same property.":"Match each example for the best result.")+' Files stay on your device.</p><div class="p1-slots">'+current.slots.map(slotMarkup).join("")+'</div>'+(current.slots.every(s=>visual(s.example))?'<button class="p1-secondary p1-sample" data-action="samples">Use example inputs</button>':'')+'<div class="p1-status" id="p1-errors" tabindex="-1" role="status">'+escape(state.message)+'</div><button class="p1-primary" data-action="review" '+(state.pending.size?"disabled":"")+'>Check inputs '+icon("arrow")+'</button><p class="p1-muted p1-center">Output: '+escape(current.output)+' · simulated generation</p>';
+      box.innerHTML='<div class="p1-section-heading"><div><h2>What to upload</h2><p>'+escape(progress)+'</p></div><span class="p1-demo">Demo</span></div><div class="p1-progress" role="progressbar" aria-label="Inputs ready" aria-valuemin="0" aria-valuemax="'+current.slots.length+'" aria-valuenow="'+ready+'"><span style="width:'+(ready/current.slots.length*100)+'%"></span></div><p class="p1-muted">'+(current.collection?"Select photos from the same property.":"Match each example for the best result.")+' Files stay on your device.</p><div class="p1-slots">'+current.slots.map(slotMarkup).join("")+'</div>'+(current.slots.every(s=>visual(s.example))?'<button class="p1-secondary p1-sample" data-action="samples">Use example inputs</button>':'')+'<div class="p1-status" id="p1-errors" tabindex="-1" role="status">'+escape(state.message)+'</div><button class="p1-primary" data-action="review" '+(state.pending.size?"disabled":"")+'>Check inputs '+icon("arrow")+'</button><p class="p1-muted p1-center">Output: '+escape(current.output)+' · browser preview for uploads; supplied example for samples</p>';
     }
     if (focusId) document.getElementById(focusId)?.focus({preventScroll:true});
   }
@@ -113,14 +120,13 @@
       const index=cue?.inputIndex ?? -1;
       if(index===active)return;
       active=index;
+      const target=shots[index], strip=target?.parentElement;
+      let scrollTarget=null;
+      if(target&&strip&&!motion.matches){const left=target.offsetLeft, width=target.offsetWidth, start=strip.scrollLeft;if(left<start||left+width>start+strip.clientWidth)scrollTarget=left-strip.offsetLeft;}
       shots.forEach((b,i)=>{b.classList.toggle("is-active",i===index);b.setAttribute("aria-pressed",String(i===index));});
       const status=document.getElementById("p1-shot-status");
       if(status && index>=0)status.textContent="Shot "+(index+1)+" of "+shots.length;
-      if(index>=0 && shots[index] && v.matches("video") && !motion.matches) {
-        const strip=shots[index].parentElement, target=shots[index];
-        if(target.offsetLeft<strip.scrollLeft || target.offsetLeft+target.offsetWidth>strip.scrollLeft+strip.clientWidth)
-          strip.scrollLeft=target.offsetLeft-strip.offsetLeft;
-      }
+      if(scrollTarget!==null)strip.scrollLeft=scrollTarget;
     }
     function cancelFrame(){if(frame!==null && v.cancelVideoFrameCallback)v.cancelVideoFrameCallback(frame);frame=null;}
     function tick(){refresh();if(!v.paused && !v.ended && v.requestVideoFrameCallback)frame=v.requestVideoFrameCallback(tick);}
@@ -142,9 +148,9 @@
   async function validateFile(file,slot) {
     if (!file.size) throw Error("This file is empty. Choose a different file.");
     if (file.size>100*1024*1024) throw Error("Choose a file smaller than 100 MB for this demo.");
-    if ((slot.raw || current.raw) && rawExt.test(file.name)) return {name:file.name,kind:"raw",signature:file.name+":"+file.size+":"+file.lastModified};
+    if ((slot.raw || current.raw) && rawExt.test(file.name)) throw Error("RAW decoding is not available in this browser demo. Export brackets as JPEG or PNG first.");
     const allowed=slot.kind==="video"?/^(video\/(mp4|webm|quicktime|x-m4v))$/:/^image\/(jpeg|png|webp|avif)$/;
-    if (!allowed.test(file.type)) throw Error(slot.kind==="video"?"Choose an MP4, WebM or MOV video.":"Choose a JPEG, PNG, WebP or AVIF photo"+((slot.raw || current.raw)?" or supported RAW file.":"."));
+    if (!allowed.test(file.type)) throw Error(slot.kind==="video"?"Choose an MP4, WebM or MOV video.":"Choose a JPEG, PNG, WebP or AVIF photo"+((slot.raw || current.raw)?" (convert RAW to JPEG or PNG first).":"."));
     const src=URL.createObjectURL(file);
     try{
       if(slot.kind==="video") await new Promise((res,rej)=>{
@@ -165,7 +171,8 @@
     state.pending.add(i);state.errors[i]="";renderSetup();
     const accepted=[];
     try{
-      for(const file of files.slice(0,current.slots[i].multiple?100:1)){
+      if(files.length>(current.slots[i].multiple?12:1))throw Error("Choose at most "+(current.slots[i].multiple?12:1)+" files for this input.");
+      for(const file of files.slice(0,current.slots[i].multiple?12:1)){
         const entry=await validateFile(file,current.slots[i]);accepted.push(entry);
         if(run!==operation)throw Error("Tool changed.");
         if(state.files.some((list,k)=>k!==i && list.some(f=>f.signature===entry.signature)) || accepted.slice(0,-1).some(f=>f.signature===entry.signature))
@@ -195,6 +202,18 @@
   }
   function generate() {
     if(!document.getElementById("p1-confirm")?.checked)return;
+    if(customInputs()){
+      state.stage="loading";state.message="";renderSetup();
+      const run=++operation,controller=new AbortController();processorAbort=controller;
+      window.AutoHDRLocal.run(current,state.files.flat(),controller.signal).then(output=>{
+        if(run!==operation||state.stage!=="loading"){URL.revokeObjectURL(output.src);return;}
+        state.result=output;state.stage="result";track("generate");renderSetup("p1-result-title");
+      }).catch(error=>{
+        if(run!==operation)return;
+        state.stage="review";state.message=error?.message||"Could not process this media.";renderSetup("p1-review-title");
+      }).finally(()=>{if(processorAbort===controller)processorAbort=null;});
+      return;
+    }
     if(!visual(current.featured?.output)){state.message="No supplied output is available for this tool.";renderSetup("p1-review-title");return;}
     state.stage="loading";state.message="";renderSetup();
     const run=operation;
@@ -225,7 +244,7 @@
     document.getElementById("p1-rights").focus();
   }
   function confirmPublish() {
-    if(state.stage!=="result"||!document.getElementById("p1-rights")?.checked)return;
+    if(state.stage!=="result"||state.result?.objectUrl||!document.getElementById("p1-rights")?.checked)return;
     // No filenames, private inputs, EXIF or location are persisted.
     try{
       const key="autohdr-demo-publications-v1";
@@ -242,7 +261,7 @@
   }
   function share() {
     // A result is shareable only after explicit rights confirmation. No local tool or file ID is sent.
-    if(!G)return;
+    if(!G||state.result?.objectUrl)return;
     const choice=G.subjectFromView(kit,current);
     if(!choice){state.message="This result has no shareable supplied example. Your files stay local.";renderSetup();return;}
     if(!state.published){
@@ -263,12 +282,20 @@
       if(action==="samples")samples();
       if(action==="review")review();
       if(action==="generate")generate();
-      if(action==="cancel"){operation++;clearTimeout(timer);state.stage="review";renderSetup("p1-review-title");}
-      if(action==="edit"){state.stage="upload";state.published=false;state.shareAfterPublish=false;state.message="";renderSetup();scrollToSection("tool-upload");}
+      if(action==="cancel"){operation++;stopProcessing();clearTimeout(timer);state.stage="review";renderSetup("p1-review-title");}
+      if(action==="edit"){stopProcessing();state.stage="upload";state.published=false;state.shareAfterPublish=false;state.message="";renderSetup();scrollToSection("tool-upload");}
       if(action==="publish")showPublish();
       if(action==="confirm-publish")confirmPublish();
       if(action==="close-publish"){state.shareAfterPublish=false;document.getElementById("p1-publish").innerHTML="";}
       if(action==="share")share();
+      if(action==="share-local"&&state.result?.blob){
+        document.getElementById("p1-publish").innerHTML='<div class="p1-publish-box"><h3>Share your file</h3><p>Only share work you own or have permission to share. No public link will be created.</p><label class="p1-confirm"><input id="p1-local-rights" type="checkbox"> I have the right to share this work.</label><button class="p1-primary" data-action="confirm-share-local" disabled>Share file</button><button class="p1-textlink" data-action="close-publish">Cancel</button></div>';
+      }
+      if(action==="confirm-share-local"&&document.getElementById("p1-local-rights")?.checked&&state.result?.blob){
+        const file=new File([state.result.blob],state.result.name,{type:state.result.blob.type});
+        if(navigator.canShare?.({files:[file]}))navigator.share({files:[file],title:current.name}).catch(()=>{state.message="Sharing canceled or unavailable. You can download the result.";renderSetup();});
+        else {state.message="File sharing is not supported here. Download the result to share it yourself.";renderSetup();}
+      }
       if(action==="more" || action==="more-curated"){const grid=event.target.closest(".p1-gallery-group").querySelector(".p1-gallery-grid");const entries=action==="more"?current.related.slice(24):current.curated.slice(18);grid.insertAdjacentHTML("beforeend",entries.map(galleryCard).join(""));event.target.remove();}
       return;
     }
@@ -279,6 +306,7 @@
   app.addEventListener("input",event=>{
     if(event.target.matches(".p1-compare input"))event.target.parentElement.style.setProperty("--split",event.target.value+"%");
     if(event.target.id==="p1-confirm")app.querySelector('[data-action="generate"]').disabled=!event.target.checked;
+    if(event.target.id==="p1-local-rights")app.querySelector('[data-action="confirm-share-local"]').disabled=!event.target.checked;
     if(event.target.id==="p1-rights")app.querySelector('[data-action="confirm-publish"]').disabled=!event.target.checked;
   });
   app.addEventListener("change",event=>{

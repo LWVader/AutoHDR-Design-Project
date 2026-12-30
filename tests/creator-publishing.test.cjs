@@ -84,7 +84,7 @@ test("example-free publishing is explicit; foreign examples and storage failure 
   const record=M.publish(storage,draft,kit,true).record;
   const resolved=M.resolvePublished(kit,{type:draft.type,id:record.id});
   assert.equal(resolved.featured.output,null);
-  assert.match(V.hero(resolved),/Demo generation is unavailable/);
+  assert.match(V.hero(resolved),/Upload your own files to run a local preview/);
   const invalid={...draft,exampleId:"https://untrusted.test/example"};
   assert.ok(M.check(invalid,kit).example);
   assert.equal(M.publish(storage,invalid,kit,true).ok,false);
@@ -102,11 +102,19 @@ test("static routes load the shared preview/model before the studio and tool; ma
   }
   const studio=filesFor("#/create-tool?type=photo-presets");
   assert.ok(studio.includes("creator.css"));
-  assert.deepEqual(studio.slice(-3),["tool-page-view.js","creator-model.js","creator.js"]);
-  assert.deepEqual(filesFor("#/photo-presets/local-test").slice(-6),["tool-page-view.js","creator-model.js","feed-fixtures.js","tool-page-model.js","growth-model.js","app.js"]);
+  assert.deepEqual(studio.slice(-4),["tool-page-view.js","creator-model.js","local-processing.js","creator.js"]);
+  assert.deepEqual(filesFor("#/photo-presets/local-test").slice(-7),["tool-page-view.js","creator-model.js","local-processing.js","feed-fixtures.js","tool-page-model.js","growth-model.js","app.js"]);
   assert.ok(filesFor("#/video-presets").includes("editor.js"));
   assert.ok(!filesFor("#/video-presets").includes("creator-entry.js"));
   assert.match(fs.readFileSync(path.join(__dirname,"../src/shared/models/components/CatalogBrowser.jsx"),"utf8"), /#\/create-tool\?type=/);
   assert.ok(filesFor("#/feed/shoot").includes("feed-page.js"));
   assert.ok(filesFor("#/feed/examples").includes("community.js"));
+});
+
+test("creator prompt survives cleaning, draft and publish and is escaped on the finished page",()=>{
+  const {M,V,kit,storage}=harness();const draft=authored(M,"photo-presets");draft.prompt="Smoke & ember <creative>.";
+  M.saveDraft(storage,draft);assert.equal(M.readDraft(storage).prompt,draft.prompt);
+  const result=M.publish(storage,draft,kit,true);assert.ok(result.ok);const view=M.resolvePublished(kit,{type:draft.type,id:result.record.id});
+  assert.equal(view.generationPrompt,draft.prompt);assert.match(V.hero(view),/Smoke &amp; ember &lt;creative&gt;/);
+  assert.equal(M.clean({...draft,prompt:"x".repeat(2500)}).prompt.length,2000);
 });

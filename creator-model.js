@@ -4,7 +4,7 @@
   "use strict";
   const {types,isVideo,visual}=window.AutoHDRToolView;
   const DRAFT_KEY="autohdr-creator-draft-v1", PUBLISHED_KEY="autohdr-creator-tools-v1";
-  const LIMITS={name:80,creator:60,description:200,inputName:60,inputDescription:400,slots:24};
+  const LIMITS={name:80,creator:60,description:200,inputName:60,inputDescription:400,slots:24,prompt:2000};
   const KINDS={photo:"Photo",video:"Video",collection:"Photo collection"};
   const validType=type=>Object.hasOwn(types,type);
   const makeId=prefix=>prefix+(globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,12));
@@ -15,7 +15,7 @@
   }
   function newDraft(type="video-presets") {
     const safeType=validType(type)?type:"video-presets";
-    return {id:"",type:safeType,name:"",creator:"",description:"",exampleId:"",slots:[newSlot(safeType==="video-templates"||safeType==="photo-models"?"collection":"photo")]};
+    return {id:"",type:safeType,name:"",creator:"",description:"",prompt:"",exampleId:"",slots:[newSlot(safeType==="video-templates"||safeType==="photo-models"?"collection":"photo")]};
   }
   function clean(value) {
     if(!value || typeof value!=="object")return newDraft();
@@ -25,7 +25,7 @@
       let id=slotId(s?.id);if(seen.has(id))id=makeId("slot-");seen.add(id);
       return {id,kind:Object.hasOwn(KINDS,s?.kind)?s.kind:"photo",name:text(s?.name,LIMITS.inputName),description:text(s?.description,LIMITS.inputDescription)};
     });
-    return {id:typeof value.id==="string" && /^local-[a-z0-9-]+$/i.test(value.id)?value.id:"",type,name:text(value.name,LIMITS.name),creator:text(value.creator,LIMITS.creator),description:text(value.description,LIMITS.description),exampleId:text(value.exampleId,180),slots:slots.length?slots:[newSlot()]};
+    return {id:typeof value.id==="string" && /^local-[a-z0-9-]+$/i.test(value.id)?value.id:"",type,name:text(value.name,LIMITS.name),creator:text(value.creator,LIMITS.creator),description:text(value.description,LIMITS.description),prompt:text(value.prompt,LIMITS.prompt),exampleId:text(value.exampleId,180),slots:slots.length?slots:[newSlot()]};
   }
   function exampleSets(kit,type) {
     return (kit.tools || []).filter(t=>!t.comparison && t.type===type).flatMap(t=>{
@@ -65,6 +65,7 @@
     if(!validType(draft.type))errors.type="Choose a tool type.";
     required("name",draft.name,"a tool name",LIMITS.name);
     required("description",draft.description,"a tool description",LIMITS.description);
+    if(typeof draft.prompt==="string"&&draft.prompt.length>LIMITS.prompt)errors.prompt="Use "+LIMITS.prompt+" characters or fewer.";
     if(draft.creator.length>LIMITS.creator)errors.creator="Use "+LIMITS.creator+" characters or fewer.";
     if(!Array.isArray(draft.slots) || draft.slots.length<1 || draft.slots.length>LIMITS.slots)errors.slots="Add between 1 and "+LIMITS.slots+" required inputs.";
     else draft.slots.forEach((s,i)=>{
@@ -118,7 +119,7 @@
       multiple:s.kind==="collection",
       example:featured.inputs?.[i] || null
     }));
-    return {r:{type:draft.type,id:draft.id||"local-preview"},name:draft.name.trim()||"Your tool name",baseName:draft.name.trim()||"Your tool name",creator:draft.creator.trim()||"Demo creator",description:draft.description.trim().replace(/\s+/g," ")||"Your tool description will appear here.",output:types[draft.type].output,slots,featured,collection,raw:false,source:{aspect:featured.output?.aspect},curated:[],related:[],localDraft:true,preview};
+    return {r:{type:draft.type,id:draft.id||"local-preview"},name:draft.name.trim()||"Your tool name",baseName:draft.name.trim()||"Your tool name",creator:draft.creator.trim()||"Demo creator",description:draft.description.trim().replace(/\s+/g," ")||"Your tool description will appear here.",generationPrompt:draft.prompt?.trim()||"",output:types[draft.type].output,slots,featured,collection,raw:false,source:{aspect:featured.output?.aspect},curated:[],related:[],localDraft:true,preview};
   }
   function resolvePublished(kit,r,storage) {
     if(storage===undefined){try{storage=window.localStorage;}catch{return null;}}

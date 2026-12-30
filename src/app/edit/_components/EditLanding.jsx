@@ -1,7 +1,7 @@
 "use client";
 import { useRouter, useSearchParams } from "@/routing";
-import { useRef, useState, useEffect } from "react";
-import { Tabs } from "@/shared/components/Tabs";
+import { useState, useEffect } from "react";
+
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import { ListingCreateTour } from "@/offline";
 import { resolveCatalogOption } from "@/shared/models/config/catalog-navigation";
@@ -14,7 +14,7 @@ import {
   editLandingHref,
   editLandingTab
 } from "../_config/edit-landing";
-import { useEditLandingTabMotion } from "../_hooks/useEditLandingTabMotion";
+
 import s from "./EditLanding.styles";
 import { CatalogBrowser } from "@/shared/models/components/CatalogBrowser";
 function EditLanding() {
@@ -23,7 +23,6 @@ function EditLanding() {
   const isMobile = useMediaQuery("(max-width: 767px)");
   const selected = editLandingTab(params.get("tab"));
   const sort = resolveCatalogSort(params.get("sort"));
-  const navigationRef = useRef(null);
   const categoryOption = selected.kind ? resolveCatalogOption(
     params.get("category"),
     NEW_MODEL_CATEGORIES[selected.kind]
@@ -40,11 +39,6 @@ function EditLanding() {
     url.hash = path + (q.size ? "?" + q : "");
     history.replaceState(history.state, "", url);
   }
-  useEditLandingTabMotion(
-    navigationRef,
-    EDIT_LANDING_TABS.findIndex((tab) => tab.id === selected.id),
-    !isMobile
-  );
   const navigate = (tab, nextCategory, nextSort = sort) => {
     router.push(
       editLandingHref(tab === selected.id ? location.hash.split("?")[1] || "" : "", tab, nextCategory, nextSort),
@@ -55,19 +49,10 @@ function EditLanding() {
   };
   return <main className={s.landing} data-edit-landing>
       <nav
-    ref={navigationRef}
     className={s.navigation + " p5-main-nav"}
     aria-label="Create a listing"
   >
-        {isMobile ? <label className="p5-mobile-type"><span>Tool type</span><select aria-label="Tool type" value={selected.id} onChange={event => navigate(event.target.value)}>{EDIT_LANDING_TABS.map(tab => <option key={tab.id} value={tab.id}>{tab.label}</option>)}</select></label> : <Tabs
-    tabs={EDIT_LANDING_TABS.map(({ id, label }) => ({ id, label }))}
-    value={selected.id}
-    onChange={(tab) => {
-      if (tab !== selected.id) navigate(tab);
-    }}
-    guardInFlightUpload={selected.id === "upload"}
-    containerClassName="w-fit p5-landing-tabs"
-  />}
+        {isMobile ? <label className="p5-mobile-type"><span>Tool type</span><select aria-label="Tool type" value={selected.id} onChange={event => navigate(event.target.value)}>{EDIT_LANDING_TABS.map(tab => <option key={tab.id} value={tab.id}>{tab.label}</option>)}</select></label> : <div className="p5-light-tabs" role="group" aria-label="Tool type">{EDIT_LANDING_TABS.map(tab=><button type="button" key={tab.id} aria-pressed={selected.id===tab.id} onClick={()=>tab.id!==selected.id&&navigate(tab.id)}>{tab.label}</button>)}</div>}
       </nav>
       {selected.kind ? <CatalogBrowser
     key={selected.kind}

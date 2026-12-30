@@ -73,7 +73,7 @@ You can open the starter without installing anything. To edit the React componen
 | demo-hint.js and demo-hint.css | Shared “Disabled for demo UI” popup. Remove `aria-disabled="true"` from a control when you make it work. |
 | src/main.jsx and src/routing.jsx | Page layout and navigation |
 | src/app/edit and src/shared | Upload tabs, category controls, cards, comparisons and animations |
-| src/detail.jsx and src/detail.css | Tool pages and sample selection |
+| app.js, tool-page-model.js, tool-page-view.js, tool-page.css | Active tool pages and sample selection |
 | src/chrome.jsx and src/chrome.css | Header, background and mobile navigation |
 | src/catalog.json and src/display.json | Matching entries and variants in catalog order |
 | assets/ | Local preview assets |
@@ -86,7 +86,15 @@ You can open the starter without installing anything. To edit the React componen
 | CATALOG.md | Editor and sample routes |
 | brand/ | Logo, Geist typeface and font license |
 
-Keep uploads, generation, sign-in and payments disabled. No AutoHDR account or API key is needed.
+### Running the demo with your own media
+
+Use New Upload or open any tool, choose the required files, check inputs, and run a **local preview**. Photo previews apply deterministic browser color/contrast effects (including an original charcoal/ember effect); models can blend up to five aligned, same-aspect JPEG exposure frames. Photo output is limited to 2048 px on the long edge. Video previews create a silent, up-to-12-second montage of up to twelve selected images or compatible clips using the browser encoder (MP4 or WebM). These are not AutoHDR AI model outputs or general prompt inference. RAW conversion, generative image/video inference, billing, accounts, public publication and moderation require a production backend.
+
+The creator studio can display manually supplied input/result images, run a browser photo effect, save the text prompt in a local tool definition, and preview that definition. Private files and local results remain in the tab (no image uploads to a server and no photo URLs or EXIF persisted). Download the re-encoded result or opt in to native file sharing where supported; local results are not entered into the sample feed or leaderboard. The exact supplied before/after examples still use the existing sample workflow, with rights confirmation for sample publication. No AutoHDR account or API key is needed.
+
+### Performance
+
+The existing build stamps a content-derived release token into the bootstrap and route assets, preloads the marketplace bundle and first default card image, and embeds the tiny tooltip stylesheet. A scoped service worker caches only public fingerprinted card renditions and release-versioned JS/CSS on repeat visits; navigations, private media, video ranges and third-party requests are excluded. GitHub Pages controls HTTP cache lifetimes; a custom host/CDN would be needed to set long-lived immutable HTTP headers. See `PERFORMANCE-AND-LOCAL-PREVIEW.md` for the verified audit and limits.
 
 ## Video timing
 
