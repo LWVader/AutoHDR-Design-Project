@@ -29,3 +29,6 @@ esbuild.buildSync({
   legalComments: "eof",
   define: { "process.env.NODE_ENV": '"production"' },
 });
+
+// Version generated runtime resources only after all bundles are complete.
+require("./build-cache-version.cjs");
