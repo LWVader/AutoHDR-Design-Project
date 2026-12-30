@@ -11,7 +11,7 @@ const assets = [
   "styles.css", "data.js", "examples.js", "tool-catalog.js", "tool-page-view.js",
   "creator-model.js", "local-processing.js", "tool-page-model.js", "feed-fixtures.js", "feed-model.js",
   "growth-model.js", "share-card.js", "feed-page.js", "app.js", "creator.js",
-  "tool-page.css", "creator.css", "feed-page.css", "growth.css"
+  "tool-page.css", "creator.css", "feed-page.css", "growth.css", "designer-info.js", "designer-info.css"
 ].sort();
 const hash = createHash("sha256");
 for (const file of assets) {

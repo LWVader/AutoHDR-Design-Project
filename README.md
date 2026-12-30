@@ -99,3 +99,7 @@ The existing build stamps a content-derived release token into the bootstrap and
 ## Video timing
 
 Every video example in data.js includes an output.timeline in seconds. Use inputIndex to look up the corresponding photo in that example’s inputs array. A photo can appear more than once. Its timeRanges list every appearance. See AGENTS.md for a playback example and how to identify estimated timing.
+
+### Designer info
+
+Open `index.html#/designer-info` from the desktop header, mobile menu or community navigation for the supplied stakeholder walkthrough, resume PDF and the two documented mobile Lighthouse comparisons. The scores come from the local lab runs in `PERFORMANCE-AND-LOCAL-PREVIEW.md`, not production measurements. The walkthrough is not loaded until playback is requested; the resume is a direct PDF link.

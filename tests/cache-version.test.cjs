@@ -27,7 +27,7 @@ test("bootstrap, marketplace, tool and feed resources use one deployment cache v
   assert.ok(script);assert.ok(html.includes("sha256-"+require("node:crypto").createHash("sha256").update(script).digest("base64")));
   assert.ok(script.includes("editor.js?v="+version));
   const suffix = "?v=" + version;
-  for (const route of ["#/photo-presets", "#/photo-presets/preset-smoke-ember", "#/photo-presets/preset-smoke-ember/outputs", "#/feed/shoot", "#/create-tool?type=photo-presets", "#/feed/examples"]) {
+  for (const route of ["#/photo-presets", "#/photo-presets/preset-smoke-ember", "#/photo-presets/preset-smoke-ember/outputs", "#/feed/shoot", "#/create-tool?type=photo-presets", "#/feed/examples", "#/designer-info"]) {
     const files = resourcesFor(route);
     assert.ok(files.length > 0);
     assert.ok(files.every(file => file.endsWith(suffix)), route);
@@ -77,4 +77,25 @@ test("fingerprinted branding assets preserve original files and use much smaller
   }
   for(const file of [logo,icon,favicon])assert.equal(await handled(file),true);
   for(const file of ["brand/autohdr.svg","chrome/final-cut-pro.png","private-user-photo.webp","https://other.test/"+logo,"index.html"])assert.equal(await handled(file),false);
+});
+
+test("Designer info is an isolated route with matching public navigation and intact handoff assets", () => {
+  assert.deepEqual(resourcesFor("#/designer-info"),
+    ["styles.css", "tool-page.css", "designer-info.css", "designer-info.js"].map(file => file + "?v=" + version));
+  for (const file of ["index.html", "src/chrome.jsx", "feed-page.js"]) {
+    const source = fs.readFileSync(path.join(root, file), "utf8");
+    assert.ok(source.includes("./index.html#/designer-info"), file);
+    assert.ok(source.includes("Designer info"), file);
+  }
+  const source = fs.readFileSync(path.join(root, "designer-info.js"), "utf8");
+  assert.match(source, /preload="none"/);
+  assert.match(source, /score: 97/);
+  assert.match(source, /score: 83/);
+  assert.match(source, /not live GitHub Pages measurements/);
+  const video = fs.readFileSync(path.join(root, "assets/designer/autohdr-stakeholder-demo.mp4"));
+  assert.equal(video.toString("ascii", 4, 8), "ftyp");
+  assert.ok(video.indexOf("moov") < video.indexOf("mdat"), "fast-start MP4");
+  assert.equal(fs.readFileSync(path.join(root, "assets/designer/designer-resume.pdf")).toString("ascii", 0, 5), "%PDF-");
+  assert.equal(fs.readFileSync(path.join(root, "assets/designer/walkthrough-poster.webp")).toString("ascii", 8, 12), "WEBP");
+  assert.ok(!resourcesFor("#/video-presets").some(file => file.includes("designer-info")));
 });
