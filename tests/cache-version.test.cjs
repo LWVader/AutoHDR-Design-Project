@@ -22,7 +22,10 @@ function resourcesFor(hash, release = version) {
 test("bootstrap, marketplace, tool and feed resources use one deployment cache version", () => {
   assert.match(version || "", /^[0-9a-f]{16}$/);
   assert.ok(html.includes("demo-hint.js?v=" + version));
-  assert.ok(html.includes("demo-hint.css?v=" + version));
+  assert.ok(html.includes("<style>"+fs.readFileSync(path.join(root,"demo-hint.css"),"utf8")));
+  const script=html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+  assert.ok(script);assert.ok(html.includes("sha256-"+require("node:crypto").createHash("sha256").update(script).digest("base64")));
+  assert.ok(script.includes("editor.js?v="+version));
   const suffix = "?v=" + version;
   for (const route of ["#/photo-presets", "#/photo-presets/preset-smoke-ember", "#/photo-presets/preset-smoke-ember/outputs", "#/feed/shoot", "#/create-tool?type=photo-presets", "#/feed/examples"]) {
     const files = resourcesFor(route);
@@ -33,6 +36,7 @@ test("bootstrap, marketplace, tool and feed resources use one deployment cache v
   assert.ok(resourcesFor("#/photo-presets").includes("editor.js" + suffix));
   assert.ok(resourcesFor("#/photo-presets/preset-smoke-ember").includes("tool-catalog.js" + suffix));
   assert.ok(resourcesFor("#/photo-presets/preset-smoke-ember").includes("app.js" + suffix));
+  assert.ok(resourcesFor("#/photo-presets/preset-smoke-ember").includes("local-processing.js" + suffix));
   assert.notDeepEqual(resourcesFor("#/photo-presets", "0000000000000000"), resourcesFor("#/photo-presets"));
   assert.ok(resourcesFor("#/photo-presets", "").includes("editor.js"), "unversioned legacy/offline launch still works");
 });

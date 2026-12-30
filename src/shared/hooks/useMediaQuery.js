@@ -1,7 +1,7 @@
-import { useLayoutEffect, useState } from "react";
+import { useEffect, useState } from "react";
 function useMediaQuery(query) {
-  const [matches, setMatches] = useState(false);
-  useLayoutEffect(() => {
+  const [matches, setMatches] = useState(()=>typeof window!=="undefined"&&window.matchMedia(query).matches);
+  useEffect(() => {
     const mql = window.matchMedia(query);
     const onChange = () => setMatches(mql.matches);
     onChange();

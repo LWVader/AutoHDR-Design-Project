@@ -2,6 +2,7 @@ import { useState } from "react";
 import { familyTitleSplit, gridMembers } from "@/shared/listing/config/modelRegistry";
 import { SHOWCASES } from "@/app/edit/_config/showcases";
 import demoComparisons from "@/demo-comparisons.json";
+import cardThumbs from "@/card-thumbs.json";
 import { ChevronRightIcon } from "@/shared/icons/ChevronRightIcon";
 import { creatorName } from "./catalog-results";
 
@@ -27,7 +28,7 @@ function priceFor(asset) {
   if (asset.category === "video" && asset.isPreview) return "$30";
   return "Price not listed";
 }
-export function CatalogModelCard({ asset, source, eager = false }) {
+export function CatalogModelCard({ asset, source, eager = false, priority = false }) {
   const members = gridMembers(asset.family);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const member = members[selectedIndex] ?? members[0];
@@ -43,9 +44,9 @@ export function CatalogModelCard({ asset, source, eager = false }) {
   const price = priceFor(asset);
   return <article className="p5-card">
     <a href={modelHref} className="p5-card-visual" aria-label={`Open ${member.title} tool`}>
-      <img className="p5-result-photo" src={proof.after} alt={`${title} ${proof.illustrative ? "illustrative" : "catalog"} ${proof.video ? "video poster" : "result"}`} loading={eager ? "eager" : "lazy"} decoding="async" />
+      <img className="p5-result-photo" src={cardThumbs.after[proof.after] || proof.after} alt={`${title} ${proof.illustrative ? "illustrative" : "catalog"} ${proof.video ? "video poster" : "result"}`} loading={eager ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} decoding="async" />
       <span className="p5-photo-label p5-after-label">{proof.video ? "Video preview" : proof.before ? "After" : "Result"}</span>
-      {proof.before && <span className="p5-before-inset"><img src={proof.before} alt={proof.video ? "Source photo" : "Before photo"} loading={eager ? "eager" : "lazy"} decoding="async" /><span className="p5-photo-label">{proof.video ? "Input" : "Before"}</span></span>}
+      {proof.before && <span className="p5-before-inset"><img src={cardThumbs.before[proof.before] || proof.before} alt={proof.video ? "Source photo" : "Before photo"} loading="lazy" fetchPriority="low" decoding="async" /><span className="p5-photo-label">{proof.video ? "Input" : "Before"}</span></span>}
       {(generated || proof.illustrative) && <span className="p5-illustrative">{generated ? "AI demo" : "Illustrative demo"}</span>}
     </a>
     <div className="p5-card-content">

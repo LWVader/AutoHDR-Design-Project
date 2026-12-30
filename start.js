@@ -19,6 +19,14 @@
   const versioned = file => release && /^[0-9a-f]{16}$/.test(release)
     ? file + "?v=" + release
     : file;
+  // GitHub Pages controls HTTP TTL. Cache only versioned public scripts/styles and
+  // fingerprinted thumbnails on repeat visits; never cache private media or HTML.
+  if (location.protocol==="https:" || location.hostname==="localhost" || location.hostname==="127.0.0.1") {
+    if(window.navigator?.serviceWorker)window.addEventListener("load",()=>{
+      const register=()=>window.navigator.serviceWorker.register(versioned("cache-worker.js")).catch(()=>{});
+      if(window.requestIdleCallback)window.requestIdleCallback(register,{timeout:2500});else setTimeout(register,800);
+    },{once:true});
+  }
   // A return from a feed example must not route the next editor card to the sample renderer.
   const url = new URL(location.href);
   if (current !== "sample" && (url.searchParams.has("sample")||url.searchParams.has("example")||url.searchParams.has("challenge")||url.searchParams.has("ref")||url.searchParams.has("refwork"))) {
@@ -48,7 +56,7 @@
   }
   const scripts = current === "editor" ? ["editor.js"] :
     current === "feed" ? ["data.js", "examples.js", "tool-catalog.js", "tool-page-view.js", "creator-model.js", "tool-page-model.js", "feed-fixtures.js", "feed-model.js", "growth-model.js", "share-card.js", "feed-page.js"] :
-    current === "sample" || current === "creator" ? ["data.js", "examples.js", "tool-catalog.js", "tool-page-view.js", "creator-model.js", ...(current === "sample" ? ["feed-fixtures.js", "tool-page-model.js", "growth-model.js"] : []), current === "creator" ? "creator.js" : "app.js"] : ["data.js", "examples.js", "community.js"];
+    current === "sample" || current === "creator" ? ["data.js", "examples.js", "tool-catalog.js", "tool-page-view.js", "creator-model.js", "local-processing.js", ...(current === "sample" ? ["feed-fixtures.js", "tool-page-model.js", "growth-model.js"] : []), current === "creator" ? "creator.js" : "app.js"] : ["data.js", "examples.js", "community.js"];
   for (const file of scripts) {
     const script = document.createElement("script");
     script.async = false;

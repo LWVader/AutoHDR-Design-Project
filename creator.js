@@ -8,6 +8,62 @@
   const storage=(()=>{try{return window.localStorage;}catch{return null;}})();
   let draft, errors={}, mobileView="edit", reviewing=false, status="", previewCleanup=()=>{};
   let restored=false;
+  // Session-only photos: blob URLs are never stored or sent.
+  const files={photo:null,result:null};
+  const versions={photo:0,result:0};
+  let processing=null,fileError="";
+  const isPhotoTool=()=>draft.type==="photo-models"||draft.type==="photo-presets";
+  const EMBER={name:"Smoke & Ember Portrait",description:"Turns an HD photo into a dark fine-art image built from charcoal smoke and glowing embers.",prompt:`Using the uploaded photo as a strict reference transform this into a haunting, ethereal Fine-Art Portrait sculpted entirely out of Swirling Charcoal Smoke and Glowing Ember Ash.
+
+Weave tiny, glowing orange-and-crimson fire embers and drifting flakes of charred ash along the contours of the interior image assets so the image emerges vividly from the dark haze before dissolving into wispy smoke tendrils at the edges.
+
+Dramatic dark-fantasy studio photography shot on a 50mm lens with razor-sharp smoke wisps, glowing ember light reflections, deep chiaroscuro contrast, shallow depth of field, and ultra-sharp focus`,input:"A sharp, well-lit HD photo (1920 px or more on the long edge) with a clear subject."};
+  function drop(key,label,hint){
+    const f=files[key];
+    return '<label class="p2-drop" data-drop="'+key+'">'+(f?'<img src="'+f.url+'" alt="'+escape(label)+'">':icon("upload"))+'<strong>'+(f?escape(f.name):label)+'</strong><span>'+(f?f.width+' × '+f.height+(Math.max(f.width,f.height)<1920?' · below HD':''):hint)+'</span><input type="file" data-file="'+key+'" aria-label="'+escape(label)+'" accept="image/jpeg,image/png,image/webp"></label>';
+  }
+  function studio(){
+    if(!isPhotoTool())return "";
+    const both=files.photo&&files.result;
+    return '<section class="p2-section" aria-label="Photo and prompt"><div class="p2-section-title"><h2>Photo and prompt</h2><button type="button" class="p1-textlink" data-action="ember">Use Smoke &amp; Ember</button></div>'+
+      '<div class="p2-drops">'+drop("photo","Add your HD photo","Drop or choose a JPG, PNG or WebP")+drop("result","Add the finished result","Optional, from your image generator")+'</div>'+
+      '<p class="p2-error" id="p2-file-error" role="alert" '+(fileError?'':'hidden')+'>'+escape(fileError)+'</p>'+
+      field("prompt","Prompt",draft.prompt,M.LIMITS.prompt,{area:true,required:false,placeholder:"Describe how the photo should change."})+
+      '<div class="p2-studio-actions"><button type="button" class="p1-primary" data-action="run-preview" '+(!files.photo||processing?'disabled':'')+'>'+(processing?'Processing…':'Run local preview')+'</button><button type="button" class="p1-secondary" data-action="copy-prompt">Copy prompt</button>'+(files.photo||files.result?'<button type="button" class="p1-textlink" data-action="clear-files">Remove photos</button>':'')+'</div>'+
+      (both?V.compare({inputs:[{src:files.photo.url,alt:"Your photo"}],output:{src:files.result.url,alt:"Finished result"}})+(files.result.download?'<a class="p1-secondary" download="'+escape(files.result.download)+'" href="'+escape(files.result.url)+'">Download preview</a>':''):'')+
+      '<p class="p1-muted">Run a browser photo effect on your own image, or add a finished AI result to compare. Prompts are saved for future AI inference; local processing is not generative AI. Photos stay in this tab.</p></section>';
+  }
+  async function addFile(key,file){
+    if(!Object.hasOwn(files,key))return;
+    const run=++versions[key];
+    const fail=message=>{if(run!==versions[key])return;fileError=message;const el=document.getElementById("p2-file-error");if(el){el.textContent=message;el.hidden=false;}};
+    if(!file)return;
+    if(processing){processing.abort();processing=null;renderForm();}
+    if(!/^image\/(jpeg|png|webp)$/.test(file.type))return fail("Choose a JPG, PNG or WebP image.");
+    if(file.size>25*1024*1024)return fail("Choose an image under 25 MB.");
+    const url=URL.createObjectURL(file),img=new Image();
+    try{img.src=url;await img.decode();}catch{URL.revokeObjectURL(url);return fail("That image could not be opened. Try another file.");}
+    if(run!==versions[key]||!isPhotoTool()){URL.revokeObjectURL(url);return;}
+    if(files[key])URL.revokeObjectURL(files[key].url);
+    if(key==="photo"){versions.result++;if(files.result)URL.revokeObjectURL(files.result.url);files.result=null;}
+    fileError="";invalidateReview();
+    files[key]={url,name:file.name,width:img.naturalWidth,height:img.naturalHeight};
+    renderForm();renderPreview();
+  }
+  function clearFiles(){processing?.abort();processing=null;fileError="";for(const k of Object.keys(files)){versions[k]++;if(files[k])URL.revokeObjectURL(files[k].url);files[k]=null;}}
+  async function runPreview(){
+    if(!files.photo||processing)return;
+    const controller=new AbortController();processing=controller;const input=files.photo;
+    fileError="";renderForm();
+    try{
+      const result=await window.AutoHDRLocal.run(M.toView(draft,kit,true),[{src:input.url,kind:"photo"}],controller.signal);
+      if(processing!==controller||files.photo!==input){URL.revokeObjectURL(result.src);return;}
+      if(files.result)URL.revokeObjectURL(files.result.url);
+      files.result={url:result.src,name:result.label+" preview",width:Math.round(input.width*Math.min(1,2048/Math.max(input.width,input.height))),height:Math.round(input.height*Math.min(1,2048/Math.max(input.width,input.height))),download:result.name};
+      notify("Local preview processed from your photo.");
+    }catch(error){if(processing===controller)fileError=error.message||"Could not process this image.";}
+    finally{if(processing===controller){processing=null;renderForm();renderPreview();}}
+  }
   function readRoute() {
     const q=new URLSearchParams(location.hash.split("?")[1]||"");
     const published=M.listPublished(storage,kit);
@@ -35,7 +91,7 @@
     const options=M.exampleSets(kit,draft.type);
     const current=M.selectedExample(kit,draft);
     return '<section class="p2-section"><div class="p2-section-title"><h2>Example media</h2><span class="p2-optional">Optional</span></div><p class="p1-muted">Choose a supplied input/result pair to demonstrate your tool. Applying a pair replaces the required input list with its original ordered inputs.</p><div class="p2-field"><label for="p2-example">Matched example set</label><select id="p2-example" aria-describedby="example-error">'+opt("","Choose from supplied examples",draft.exampleId)+options.map(e=>opt(e.id,e.title,e.id===draft.exampleId)).join("")+'</select><p class="p2-error" id="example-error" hidden></p></div><div class="p2-inline-actions"><button type="button" class="p1-secondary" data-action="apply-example" '+(!draft.exampleId?'disabled':'')+'>Use example’s inputs</button>'+(current?'<button type="button" class="p1-textlink" data-action="clear-example">Remove example</button>':'')+'</div>'+
-      (current?'<div class="p2-example-selected"><div class="p2-example-thumb">'+media(V.isVideo(current.asset.output)?{src:current.asset.output.poster,alt:current.title}:current.asset.output)+'</div><div><strong>'+escape(current.title)+'</strong><p class="p1-muted">'+current.asset.inputs.length+' source '+(current.asset.inputs.length===1?'file':'files')+' · supplied demo media</p></div></div>':'<p class="p1-muted">Without a paired example, the demo tool can be published, but generation will be unavailable.</p>')+'</section>';
+      (current?'<div class="p2-example-selected"><div class="p2-example-thumb">'+media(V.isVideo(current.asset.output)?{src:current.asset.output.poster,alt:current.title}:current.asset.output)+'</div><div><strong>'+escape(current.title)+'</strong><p class="p1-muted">'+current.asset.inputs.length+' source '+(current.asset.inputs.length===1?'file':'files')+' · supplied demo media</p></div></div>':'<p class="p1-muted">Without a paired example, the demo tool can be published and run with uploaded files.</p>')+'</section>';
   }
   function localTools() {
     const records=M.listPublished(storage,kit);
@@ -44,7 +100,7 @@
   }
   function renderForm() {
     const root=document.getElementById("p2-form-panel");
-    root.innerHTML='<form id="p2-form" novalidate><div id="p2-error-summary" class="p2-error-summary" tabindex="-1" role="alert" hidden></div>'+
+    root.innerHTML='<form id="p2-form" novalidate><div id="p2-error-summary" class="p2-error-summary" tabindex="-1" role="alert" hidden></div>'+studio()+
       '<section class="p2-section"><div class="p2-section-title"><h2>Tool details</h2></div>'+
       '<div class="p2-field"><label for="p2-type">Tool type <span class="p2-required">Required</span></label><select id="p2-type" aria-describedby="type-error">'+Object.entries(types).map(([value,t])=>opt(value,t.label,draft.type)).join("")+'</select><p id="type-error" class="p2-error" hidden></p></div>'+
       field("name","Tool name",draft.name,M.LIMITS.name,{placeholder:"e.g. Sunlit architecture montage"})+
@@ -57,11 +113,12 @@
     if(reviewing)renderConfirmation();
   }
   function previewSlots(tool) {
-    return '<section id="p2-preview-inputs" class="p1-setup" aria-label="Tool input preview" tabindex="-1"><div class="p1-section-heading"><div><h2>What to upload</h2><p>0/'+tool.slots.length+' ready</p></div><span class="p1-demo">Demo</span></div><div class="p1-progress"><span style="width:0%"></span></div><p class="p1-muted">Match each example for the best result. Files stay on your device.</p><div class="p1-slots">'+tool.slots.map((s,i)=>'<article class="p1-slot">'+slotGuide(s,i)+'<div class="p1-slot-actions"><button class="p1-file-button" type="button" disabled>'+icon("upload")+' Choose '+(s.multiple?"photos":s.kind)+'</button><span class="p1-file-status">Required</span></div></article>').join("")+'</div><button class="p1-primary" type="button" disabled>Check inputs '+icon("arrow")+'</button><p class="p1-muted p1-center">Output: '+escape(tool.output)+' · simulated generation</p></section>';
+    return '<section id="p2-preview-inputs" class="p1-setup" aria-label="Tool input preview" tabindex="-1"><div class="p1-section-heading"><div><h2>What to upload</h2><p>0/'+tool.slots.length+' ready</p></div><span class="p1-demo">Demo</span></div><div class="p1-progress"><span style="width:0%"></span></div><p class="p1-muted">Match each example for the best result. Files stay on your device.</p><div class="p1-slots">'+tool.slots.map((s,i)=>'<article class="p1-slot">'+slotGuide(s,i)+'<div class="p1-slot-actions"><button class="p1-file-button" type="button" disabled>'+icon("upload")+' Choose '+(s.multiple?"photos":s.kind)+'</button><span class="p1-file-status">Required</span></div></article>').join("")+'</div><button class="p1-primary" type="button" disabled>Check inputs '+icon("arrow")+'</button><p class="p1-muted p1-center">Output: '+escape(tool.output)+' · local preview</p></section>';
   }
   function renderPreview() {
     previewCleanup();
     const tool=M.toView(draft,kit,true),root=document.getElementById("p2-preview-content");
+    if(isPhotoTool()&&files.photo&&files.result){tool.featured={id:"session",inputs:[{src:files.photo.url,alt:"Your photo"}],output:{src:files.result.url,alt:"Finished result"}};if(tool.slots.length===1)tool.slots[0].example=tool.featured.inputs[0];}
     root.innerHTML='<div class="p2-preview-body"><div class="p1-top">'+binaryHouse()+'</div><div class="p2-preview-layout">'+hero(tool,{preview:true})+previewSlots(tool)+'</div><section class="p1-gallery p2-preview-examples" id="p2-preview-examples" tabindex="-1"><div class="p1-section-heading"><div><h2>More examples</h2><p>Made with <span data-preview-gallery-name>'+escape(tool.name)+'</span></p></div></div><p class="p1-muted">'+(tool.featured.output?"The paired creator example is shown above.":"No paired creator example yet.")+'</p><h3>Community examples</h3><p class="p1-muted">No published sample for this local tool yet.</p></section></div>';
     const video=root.querySelector(".p1-video-frame video"),timeline=tool.featured?.output?.timeline || [],shots=[...root.querySelectorAll("[data-cue]")];
     let frame=null,active=-1;
@@ -84,7 +141,7 @@
   function liveText() {
     const tool=M.toView(draft,kit,true),root=document.getElementById("p2-preview-content");
     const put=(selector,value)=>{const el=root.querySelector(selector);if(el)el.textContent=value;};
-    put("[data-preview-name]",tool.name);put("[data-preview-creator]",tool.creator);put("[data-preview-description]",tool.description);put("[data-preview-gallery-name]",tool.name);
+    put(".p6-prompt-text",tool.generationPrompt);put("[data-preview-name]",tool.name);put("[data-preview-creator]",tool.creator);put("[data-preview-description]",tool.description);put("[data-preview-gallery-name]",tool.name);
     tool.slots.forEach((s,i)=>{put('[data-guide-name="'+i+'"]',s.name);put('[data-guide-description="'+i+'"]',s.description);});
   }
   function render() {
@@ -98,7 +155,7 @@
     const entries=Object.entries(errors).filter(([key])=>key!=="rights");
     summary.hidden=!entries.length;
     summary.innerHTML=entries.length?'<strong>Check the required fields</strong><ul>'+entries.map(([id,message])=>'<li><button type="button" data-action="focus-error" data-field-id="'+escape(id)+'">'+escape(message)+'</button></li>').join("")+'</ul>':"";
-    document.querySelectorAll("#p2-form .p2-error").forEach(el=>{
+    document.querySelectorAll("#p2-form .p2-error:not(#p2-file-error)").forEach(el=>{
       const key=el.id.slice(0,-6),message=errors[key];
       el.hidden=!message;el.textContent=message||"";
       const control=document.getElementById(key==="type"?"p2-type":key==="example"?"p2-example":key);
@@ -115,7 +172,7 @@
   }
   function renderConfirmation() {
     const region=document.getElementById("p2-confirm-region");
-    region.innerHTML='<section class="p2-confirm-box"><h3>Confirm local publication</h3><p>“'+escape(draft.name.trim())+'” will be saved as a demo tool in this browser. It will not appear in the public marketplace or feed.</p>'+(!draft.exampleId?'<p class="p2-amber">No paired example selected. Demo generation will be unavailable.</p>':'')+'<label class="p1-confirm"><input type="checkbox" id="p2-rights"> I confirm I have the right to publish this tool and any included example media.</label><p class="p1-muted">Only descriptions, input definitions and the supplied example ID are saved. No user photos or location metadata are transmitted.</p><button type="button" class="p1-primary" data-action="publish" disabled>'+ (draft.id?"Confirm local update":"Confirm demo publication")+'</button><button type="button" class="p1-textlink" data-action="cancel-review">Cancel</button></section>';
+    region.innerHTML='<section class="p2-confirm-box"><h3>Confirm local publication</h3><p>“'+escape(draft.name.trim())+'” will be saved as a demo tool in this browser. It will not appear in the public marketplace or feed.</p>'+(!draft.exampleId?'<p class="p2-amber">No paired sample selected. Visitors can run a local preview with their own files.</p>':'')+'<label class="p1-confirm"><input type="checkbox" id="p2-rights"> I confirm I have the right to publish this tool and any included example media.</label><p class="p1-muted">Only descriptions, prompt, input definitions and the supplied example ID are saved. Session photos remain private. No user photos or location metadata are transmitted.</p><button type="button" class="p1-primary" data-action="publish" disabled>'+ (draft.id?"Confirm local update":"Confirm demo publication")+'</button><button type="button" class="p1-textlink" data-action="cancel-review">Cancel</button></section>';
   }
   function review() {
     errors=M.check(draft,kit);showErrors();
@@ -148,15 +205,17 @@
   function scrollTarget(id) {
     const el=document.getElementById(id);el?.scrollIntoView({block:"start",behavior:motion.matches?"instant":"smooth"});el?.focus({preventScroll:true});
   }
+  app.addEventListener("dragover",e=>{if(e.target.closest("[data-drop]"))e.preventDefault();});
+  app.addEventListener("drop",e=>{const zone=e.target.closest("[data-drop]");if(zone){e.preventDefault();addFile(zone.dataset.drop,e.dataTransfer.files[0]);}});
   app.addEventListener("submit",e=>{if(e.target.id==="p2-form"){e.preventDefault();review();}});
   app.addEventListener("input",e=>{
     const target=e.target;
     if(target.matches("[data-field]")){
       const id=target.dataset.field;
-      if(["name","description","creator"].includes(id))draft[id]=target.value;
+      if(["name","description","creator","prompt"].includes(id))draft[id]=target.value;
       else{const match=id.match(/^slot-(\d+)-(name|description)$/);if(match && draft.slots[Number(match[1])])draft.slots[Number(match[1])][match[2]]=target.value;}
       invalidateReview();if(errors[id]){const next=M.check(draft,kit);if(!next[id])delete errors[id];else errors[id]=next[id];showErrors();}
-      liveText();
+      if(id==="prompt" && Boolean(document.querySelector(".p6-prompt-text"))!==Boolean(draft.prompt.trim()))renderPreview();else liveText();
       if(status)notify("");
     }
     if(target.id==="p2-rights"){const button=app.querySelector('[data-action="publish"]');if(button)button.disabled=!target.checked;}
@@ -164,8 +223,10 @@
   });
   app.addEventListener("change",e=>{
     const value=e.target.value;
+    if(e.target.matches("[data-file]"))addFile(e.target.dataset.file,e.target.files[0]);
     if(e.target.id==="p2-type"){
       if(!Object.hasOwn(types,value))return;
+      clearFiles();
       const had=Boolean(draft.exampleId);
       // Preserve authored descriptions and names. Reset only the selected pair, not fields.
       draft={...draft,type:value,exampleId:""};
@@ -195,8 +256,22 @@
         try{M.saveDraft(storage,draft);history.replaceState(history.state,"","#/create-tool?"+(draft.id?"edit="+encodeURIComponent(draft.id):"type="+encodeURIComponent(draft.type)));notify("Draft saved in this browser.");}catch{notify("Draft could not be saved. Browser storage may be unavailable.");}
       }
       if(action==="publish")publish();
+      if(action==="run-preview")runPreview();
+      if(action==="ember"){
+        if((draft.prompt.trim()||draft.name.trim()||draft.description.trim())&&draft.prompt!==EMBER.prompt&&button.dataset.armed!=="1"){button.dataset.armed="1";button.textContent="Replace tool details and inputs?";return;}
+        const first={...draft.slots[0],kind:"photo",name:"HD photo",description:EMBER.input};
+        draft={...draft,name:EMBER.name,description:EMBER.description,prompt:EMBER.prompt,exampleId:"",slots:[first]};
+        errors={};reviewing=false;notify("Smoke & Ember prompt and details added.");renderForm();renderPreview();
+      }
+      if(action==="copy-prompt"){
+        const manual=()=>{document.getElementById("prompt").select();notify("Press Ctrl+C or Command+C to copy.");};
+        if(!draft.prompt.trim())notify("Add a prompt first.");
+        else if(navigator.clipboard)navigator.clipboard.writeText(draft.prompt).then(()=>{button.textContent="Copied";},manual);
+        else manual();
+      }
+      if(action==="clear-files"){clearFiles();invalidateReview();renderForm();renderPreview();}
       if(action==="cancel-review")invalidateReview();
-      if(action==="new"){draft=M.newDraft(draft.type);history.replaceState(history.state,"","#/create-tool?type="+encodeURIComponent(draft.type)+"&fresh=1");reviewing=false;errors={};status="New draft started. Saved tools are unchanged.";render();}
+      if(action==="new"){clearFiles();draft=M.newDraft(draft.type);history.replaceState(history.state,"","#/create-tool?type="+encodeURIComponent(draft.type)+"&fresh=1");reviewing=false;errors={};status="New draft started. Saved tools are unchanged.";render();}
       if(action==="edit-view")switchView("edit");
       if(action==="preview-view")switchView("preview");
       if(action==="phone" || action==="wide"){
@@ -219,8 +294,8 @@
   menu.onclick=()=>setMenu(!app.inert);
   document.addEventListener("keydown",e=>{if(e.key==="Escape" && app.inert){setMenu(false);menu.focus();}});
   document.querySelectorAll("[data-section]").forEach(link=>link.addEventListener("click",()=>setMenu(false)));
-  window.addEventListener("hashchange",()=>{if(!location.hash.startsWith("#/create-tool"))return;previewCleanup();restored=false;draft=readRoute();errors={};reviewing=false;status="";render();});
-  window.addEventListener("pagehide",()=>previewCleanup());
+  window.addEventListener("hashchange",()=>{if(!location.hash.startsWith("#/create-tool"))return;clearFiles();previewCleanup();restored=false;draft=readRoute();errors={};reviewing=false;status="";render();});
+  window.addEventListener("pagehide",event=>{if(!event.persisted){clearFiles();previewCleanup();}});
   draft=readRoute();status=restored?"Saved draft restored.":"";
   render();
 })();

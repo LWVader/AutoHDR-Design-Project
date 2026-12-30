@@ -35,7 +35,7 @@ function CatalogBrowser({ kind, category, onCategory, sort, onSort, query, onQue
       <div className="p5-results-heading"><p role="status" aria-live="polite">{results.length} {results.length === 1 ? "tool" : "tools"}</p><p>Demo catalog · prices illustrative</p></div>
       <div className="p5-grid">
         {visibleResults.map((asset,i) => <Fragment key={asset.id}><div data-asset-id={asset.id} data-asset-kind={asset.kind}>
-          <CatalogModelCard asset={catalogAsset(asset)} source={asset} eager={i < 3} />
+          <CatalogModelCard asset={catalogAsset(asset)} source={asset} eager={i < columns} priority={i === 0} />
         </div>{i === Math.min(columns-1,visibleResults.length-1) && creatorStrip}</Fragment>)}
       </div>
       {results.length > COLLAPSED_MODEL_COUNT && <div className={s.showMore}><Button variant="dark" onClick={() => setExpandedFor(expanded ? "" : selectionKey)} aria-expanded={expanded}>{expanded ? "Show less" : `Show all ${results.length} tools`} <span className={expanded ? "-rotate-90" : "rotate-90"}><ChevronRightIcon /></span></Button></div>}

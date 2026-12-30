@@ -106,3 +106,14 @@
 
 .p2-studio :is(textarea,select):focus-visible {outline:2px solid var(--mint);outline-offset:3px;}
 .p2-studio :is(h1,h2,h3,p,strong) {overflow-wrap:anywhere;}
+
+/* Photo and prompt panel */
+.p2-drops {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;}
+.p2-drop {position:relative;display:grid;place-items:center;align-content:center;gap:6px;min-height:170px;padding:14px;text-align:center;border:1px dashed #30d4f180;border-radius:14px;background:#30d4f10a;cursor:pointer;min-width:0;}
+.p2-drop:focus-within {outline:2px solid var(--mint);outline-offset:3px;}
+.p2-drop img {width:100%;height:130px;object-fit:contain;}
+.p2-drop svg {color:var(--mint);}
+.p2-drop span {font-size:12px;color:var(--p1-muted);}
+.p2-drop input {position:absolute;inset:0;opacity:0;width:100%;cursor:pointer;}
+#prompt {min-height:200px;}
+.p2-studio-actions {display:flex;flex-wrap:wrap;gap:12px;align-items:center;}

@@ -5,12 +5,47 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; font-src 'self' file:; img-src 'self' file: data: blob:; media-src 'self' file: data: blob: https://autohdr-bounty-demo.vercel.app/interviews/; form-action 'none'; base-uri 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'sha256-j4wo8+63FnB3a+D43WRqotQkYwDtsVQUedO9nxM34Hg='; worker-src 'self'; style-src 'self' file: 'unsafe-inline'; font-src 'self' file:; img-src 'self' file: data: blob:; media-src 'self' file: data: blob: https://autohdr-bounty-demo.vercel.app/interviews/; form-action 'none'; base-uri 'none'">
   <title>AutoHDR | Edit</title>
   <link rel="icon" href="brand/autohdr.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="demo-hint.css?v=45c8f3dc18a7d9f6">
-  <script src="demo-hint.js?v=45c8f3dc18a7d9f6" defer></script>
-  <script src="start.js?v=45c8f3dc18a7d9f6" defer></script>
+  <!-- boot-preloads:start -->
+  <style>[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+[aria-disabled="true"]:focus-visible {
+  outline: 2px solid var(--mint, #30d4f1);
+  outline-offset: 2px;
+}
+
+#demo-hint {
+  position: fixed;
+  z-index: 10000;
+  pointer-events: none;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid #ffffff26;
+  box-shadow: 0 6px 22px #0008;
+  background: #1c1e20fa;
+  color: white;
+  font: 500 13px/18px Geist, "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: -0.01em;
+  text-align: center;
+}
+</style>
+  <script>(()=>{const [route,q]=location.hash.slice(2).split("?"),p=new URLSearchParams(q||"");
+const tab=route||"video-presets",map={"photo-models":"./assets/card-thumbs/4b5cf58e0dc94519.webp","photo-presets":"./assets/card-thumbs/4e6b0dfaae202ad2.webp","video-presets":"./assets/card-thumbs/cc4b75fad27a9947.webp","video-templates":"./assets/photos/film-sunrise-autumn.webp"};
+if(!Object.hasOwn(map,tab)&&tab!=="upload")return;
+const link=(href,as)=>{const e=document.createElement("link");e.rel="preload";e.as=as;e.href=href;if(as==="image")e.fetchPriority="high";document.head.append(e);};
+for(const file of ["editor-base.css","editor.css"])link(file+"?v=9f3963dac98010b0","style");
+link("editor.js?v=9f3963dac98010b0","script");
+if(map[tab]&&!p.get("q")&&(!p.get("category")||p.get("category")==="all")&&(!p.get("sort")||p.get("sort")==="featured"))link(map[tab],"image");
+})();</script>
+  <!-- boot-preloads:end -->
+  <script src="demo-hint.js?v=9f3963dac98010b0" defer></script>
+  <script src="start.js?v=9f3963dac98010b0" defer></script>
 </head>
 <body class="relative flex min-h-full flex-col">
   <div id="demo-hint" role="tooltip" hidden>Disabled for demo UI</div>
