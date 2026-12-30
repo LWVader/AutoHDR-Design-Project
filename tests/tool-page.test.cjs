@@ -178,3 +178,38 @@ test("invite to Recreate to generated result to opt-in publish and exact share l
   assert.equal(shared.item.output.src,work.item.output.src);assert.equal(shared.post.creator,"Guest demo creator");
   assert.ok(G.join(localStorage,code).ok);assert.equal(G.summary(localStorage).counts.joined,1);
 });
+
+test("Smoke & Ember retains the exact photo pair and configured prompt, with explicit demo generation and opt-in sharing",async()=>{
+  const {api,kit,creator,feed,localStorage,location,app,get}=harness();
+  const preset=kit.detailCatalog.find(a=>a.id==="preset-smoke-ember");
+  assert.ok(preset);
+  assert.match(preset.generationPrompt,/strict reference/i);
+  assert.match(preset.generationPrompt,/charcoal smoke/i);
+  assert.match(preset.generationPrompt,/architectural geometry/i);
+  assert.equal(preset.credits,null);
+  const sample=creator.exampleSets(kit,"photo-presets").find(x=>x.toolId==="smoke-ember");
+  assert.ok(sample && sample.asset.generatedExample);
+  assert.equal(sample.asset.inputs[0].src,preset.before);
+  assert.equal(sample.asset.output.src,preset.after);
+  for(const src of [preset.before,preset.after]) assert.ok(fs.existsSync(path.resolve(root,src)));
+  location.hash="#/photo-presets/preset-smoke-ember";
+  api.render();
+  assert.match(app.innerHTML,/Smoke &amp; Ember/);
+  assert.match(app.innerHTML,/AI-generated example from the supplied photo/);
+  assert.match(app.innerHTML,/Creative prompt/);
+  assert.equal(api.current.featured.id,sample.asset.id);
+  assert.equal(api.current.slots.length,1);
+  assert.equal(api.current.slots[0].multiple,false);
+  api.review();assert.equal(api.state.stage,"upload");
+  await assert.rejects(api.validateFile({name:"wrong.mp4",type:"video/mp4",size:10},api.current.slots[0]),/Choose a JPEG/);
+  api.samples(); api.review();get("p1-confirm").checked=true;api.generate();
+  await new Promise(res=>setTimeout(res,300));
+  assert.equal(api.state.stage,"result");
+  assert.match(get("tool-upload").innerHTML,/not an AI edit of your upload/);
+  assert.match(get("tool-upload").innerHTML,/preset-smoke-ember-output.webp/);
+  api.confirmPublish();assert.equal(feed.build(kit,localStorage).posts.filter(p=>p.local).length,0);
+  get("p1-rights").checked=true;api.confirmPublish();
+  const local=feed.build(kit,localStorage).posts.filter(p=>p.local);
+  assert.equal(local.length,1);
+  assert.equal(local[0].media[0].output.src,preset.after);
+});

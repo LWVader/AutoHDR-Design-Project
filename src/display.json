@@ -3800,6 +3800,34 @@
     }
   },
   {
+    "id": "preset-smoke-ember",
+    "category": "presets",
+    "title": "Smoke & Ember",
+    "author": "LWVader",
+    "credits": null,
+    "isPreview": false,
+    "family": {
+      "key": "preset-smoke-ember",
+      "displayTitle": "Smoke & Ember",
+      "creator": "LWVader",
+      "labels": [
+        "Preset",
+        "edit-to-edit"
+      ],
+      "members": [
+        {
+          "title": "Smoke & Ember",
+          "text": "Sculpt architecture from charcoal smoke and glowing ember ash.",
+          "image": "./assets/presets/preset-smoke-ember-output.webp",
+          "beforeImage": "./assets/presets/preset-smoke-ember-input.webp",
+          "afterImage": "./assets/presets/preset-smoke-ember-output.webp",
+          "key": "preset-smoke-ember-1",
+          "url": "#/photo-presets/preset-smoke-ember"
+        }
+      ]
+    }
+  },
+  {
     "id": "preset-pink-silk",
     "category": "presets",
     "title": "Pink Silk",

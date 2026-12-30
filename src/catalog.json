@@ -516,6 +516,42 @@
     "ratingCount": 20
   },
   {
+    "id": "preset-smoke-ember",
+    "kind": "photo",
+    "title": "Smoke & Ember",
+    "summary": "Sculpt architecture from charcoal smoke and glowing ember ash.",
+    "poster": "./assets/presets/preset-smoke-ember-output.webp",
+    "before": "./assets/presets/preset-smoke-ember-input.webp",
+    "after": "./assets/presets/preset-smoke-ember-output.webp",
+    "creator": "LWVader",
+    "categories": [
+      "Creative",
+      "Moody"
+    ],
+    "requirements": [
+      "Upload one sharp exterior or interior architecture photo with a clear subject and visible structural details. Keep the entire intended composition in frame. JPEG, PNG, WebP or AVIF."
+    ],
+    "ports": [
+      {
+        "name": "Source architecture photo",
+        "description": "Upload one sharp exterior or interior architecture photo with a clear subject and visible structural details. Keep the entire intended composition in frame. JPEG, PNG, WebP or AVIF.",
+        "kind": "photo"
+      }
+    ],
+    "inputs": [
+      {
+        "url": "./assets/presets/preset-smoke-ember-input.webp",
+        "label": "Original architecture photo",
+        "kind": "photo"
+      }
+    ],
+    "inputMode": "photo-batch",
+    "credits": null,
+    "exampleProvenance": "ai-generated-demo",
+    "generationPrompt": "Using the uploaded photo as a strict reference, transform it into a haunting, ethereal fine-art architectural portrait sculpted entirely out of swirling charcoal smoke and glowing ember ash.\n\nWeave tiny, glowing orange-and-crimson fire embers and drifting flakes of charred ash along the contours of the original image assets so the image emerges vividly from the dark haze before dissolving into wispy smoke tendrils at the edges.\n\nDramatic dark-fantasy studio photography shot on a 50mm lens with razor-sharp smoke wisps, glowing ember light reflections, deep chiaroscuro contrast, shallow depth of field, and ultra-sharp focus.\n\nPreserve the reference camera angle, crop, perspective, subject silhouette, architectural geometry, rooflines, windows, doors, facade proportions, and placement of existing scene elements. Transform materials and atmosphere only, using dense layered charcoal vapor and fine glowing ash. Keep the original subject clearly recognizable. Make it a surreal artistic interpretation, not a depiction of a real fire, damage, or disaster. No added structures, text, logos, or watermarks.",
+    "promptVersion": 1
+  },
+  {
     "id": "preset-pink-silk",
     "kind": "photo",
     "title": "Pink Silk",
