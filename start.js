@@ -11,6 +11,14 @@
     return "editor";
   }
   const current = view();
+  // A release token on the bootstrap script keeps all per-route code and CSS
+  // on the same cache generation across GitHub Pages deployments.
+  const release = document.currentScript?.src
+    ? new URL(document.currentScript.src, location.href).searchParams.get("v")
+    : null;
+  const versioned = file => release && /^[0-9a-f]{16}$/.test(release)
+    ? file + "?v=" + release
+    : file;
   // A return from a feed example must not route the next editor card to the sample renderer.
   const url = new URL(location.href);
   if (current !== "sample" && (url.searchParams.has("sample")||url.searchParams.has("example")||url.searchParams.has("challenge")||url.searchParams.has("ref")||url.searchParams.has("refwork"))) {
@@ -35,7 +43,7 @@
   for (const file of styles) {
     const link = document.createElement("link");
     link.rel = "stylesheet";
-    link.href = file;
+    link.href = versioned(file);
     document.head.append(link);
   }
   const scripts = current === "editor" ? ["editor.js"] :
@@ -44,7 +52,7 @@
   for (const file of scripts) {
     const script = document.createElement("script");
     script.async = false;
-    script.src = file;
+    script.src = versioned(file);
     document.head.append(script);
   }
 })();
