@@ -20,7 +20,8 @@
     const output = movie ? {src:movie,poster:variant?.afterImage || a.poster,alt:a.title,kind:"video"} :
       {src:variant?.afterImage || a.after || variant?.image || a.poster,alt:a.title};
     if (a.cuts?.length) output.timeline = a.cuts.map(([startSeconds,inputIndex],i) => ({startSeconds,inputIndex,endSeconds:a.cuts[i+1]?.[0] ?? Number.MAX_SAFE_INTEGER}));
-    const fallback = {id:"catalog-"+a.id, inputs:input, output};
+    const fallback = {id:"catalog-"+a.id, inputs:input, output, generatedExample:a.exampleProvenance==="ai-generated-demo"};
+    if (a.exampleProvenance==="ai-generated-demo" && sample?.creator?.generatedExample && sample.creator.inputs?.[0]?.src===before && sample.creator.output?.src===output.src) return sample.creator;
     // Preserve a matched creator's original/result pair, never mix media from different shoots.
     if (!input.length && a.showcasePairs?.length) return a.showcasePairs[0];
     if (sample?.creator && (a.kind === "video" || !input.length || !visual(output))) return sample.creator;
@@ -100,7 +101,7 @@
       if (!visual({src:ex.image}) || ex.image === featured?.output?.src) continue;
       curated.push({asset:{id:"variant-"+i,inputs:ex.rawImage?[{src:ex.rawImage,alt:"Original photo"}]:[],output:{src:ex.image,alt:name+" output"}},author:"Catalog example"});
     }
-    return {r,name,baseName:catalog?.title || sample?.name || name,description:sampleRoute?sample.description:variant?.text || catalog.summary || sample?.description || (catalog.id==="preset-midnight-in-aspen"?"Re-edit an interior with large windows, mountain views and visible sky.":"Transform a photo using the supplied preset."),creator:catalog?.creator && !/^\?+$/.test(catalog.creator) ? catalog.creator : (featured?.shootId && shootById.get(featured.shootId)?.author) || "Creator not listed",featured,slots,collection,raw,curated,related:[...related.values()],source,output:types[r.type].output,sampleId:sampleIdValue};
+    return {r,name,baseName:catalog?.title || sample?.name || name,description:sampleRoute?sample.description:variant?.text || catalog.summary || sample?.description || (catalog.id==="preset-midnight-in-aspen"?"Re-edit an interior with large windows, mountain views and visible sky.":"Transform a photo using the supplied preset."),generationPrompt:catalog?.generationPrompt || sample?.generationPrompt,creator:catalog?.creator && !/^\?+$/.test(catalog.creator) ? catalog.creator : (featured?.shootId && shootById.get(featured.shootId)?.author) || "Creator not listed",featured,slots,collection,raw,curated,related:[...related.values()],source,output:types[r.type].output,sampleId:sampleIdValue};
   }
     return resolve;
   }

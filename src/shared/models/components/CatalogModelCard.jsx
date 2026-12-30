@@ -33,6 +33,7 @@ export function CatalogModelCard({ asset, source, eager = false }) {
   const member = members[selectedIndex] ?? members[0];
   const { base, variantOf } = familyTitleSplit(asset.family);
   const proof = proofFor(source, member, members);
+  const generated = source.exampleProvenance === "ai-generated-demo";
   const title = base || member.title;
   const creator = creatorName(source.creator || asset.author);
   const modelHref = member.url;
@@ -45,13 +46,14 @@ export function CatalogModelCard({ asset, source, eager = false }) {
       <img className="p5-result-photo" src={proof.after} alt={`${title} ${proof.illustrative ? "illustrative" : "catalog"} ${proof.video ? "video poster" : "result"}`} loading={eager ? "eager" : "lazy"} decoding="async" />
       <span className="p5-photo-label p5-after-label">{proof.video ? "Video preview" : proof.before ? "After" : "Result"}</span>
       {proof.before && <span className="p5-before-inset"><img src={proof.before} alt={proof.video ? "Source photo" : "Before photo"} loading={eager ? "eager" : "lazy"} decoding="async" /><span className="p5-photo-label">{proof.video ? "Input" : "Before"}</span></span>}
-      {proof.illustrative && <span className="p5-illustrative">Illustrative demo</span>}
+      {(generated || proof.illustrative) && <span className="p5-illustrative">{generated ? "AI demo" : "Illustrative demo"}</span>}
     </a>
     <div className="p5-card-content">
       <div className="p5-card-title-row"><h2><a href={modelHref}>{title}</a></h2><span className="p5-price" title="Prototype price; no billing">{price}</span></div>
       <p className="p5-style">{description}</p>
       <p className="p5-creator">{creator === "Creator not listed" ? creator : "By " + creator}</p>
       {proof.illustrative && <p className="p5-proof-note">AI-generated illustration, not model output.</p>}
+      {generated && <p className="p5-proof-note">AI-generated creative example; demo preset.</p>}
       {!proof.before && !proof.video && <p className="p5-proof-note">Original not supplied</p>}
       {members.length > 1 && <label className="p5-variant"><span>Variant</span><select aria-label={`${title} variant`} value={selectedIndex} onChange={e => setSelectedIndex(Number(e.target.value))}>{members.map((item,i) => <option key={item.key} value={i}>{variantOf(item) || item.title}</option>)}</select></label>}
       <div className="p5-card-actions"><a className="p5-examples" href={galleryHref}>{proof.video ? "Watch examples" : "View examples"}</a><a className="p5-open-tool" href={modelHref}>Use tool <ChevronRightIcon /></a></div>

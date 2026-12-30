@@ -446,5 +446,35 @@
     "featuredLabel": "Featured Example",
     "examples": [],
     "sampleShares": []
+  },
+  {
+    "id": "smoke-ember",
+    "name": "Smoke & Ember",
+    "type": "photo-presets",
+    "description": "Sculpt architecture from charcoal smoke and glowing ember ash.",
+    "inputs": [
+      {
+        "name": "Source architecture photo",
+        "description": "Upload one sharp exterior or interior architecture photo with a clear subject and visible structural details. Keep the entire intended composition in frame. JPEG, PNG, WebP or AVIF.",
+        "kind": "photo"
+      }
+    ],
+    "exampleProvenance": "ai-generated-demo",
+    "creator": {
+      "id": "creator-smoke-ember",
+      "shootId": null,
+      "toolId": "smoke-ember",
+      "generatedExample": true,
+      "inputs": [
+        {
+          "src": "./assets/presets/preset-smoke-ember-input.webp",
+          "alt": "Original architecture photo"
+        }
+      ],
+      "output": {
+        "src": "./assets/presets/preset-smoke-ember-output.webp",
+        "alt": "AI-generated Smoke & Ember architectural fine art"
+      }
+    }
   }
 ]
